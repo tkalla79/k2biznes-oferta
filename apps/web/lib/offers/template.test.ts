@@ -12,6 +12,11 @@ const mockForm = {
   loanBaseFee: 4000,
   loanSfPct: 1.5,
   loanSfNote: '',
+  loanScopeTitle: '',
+  loanScopeIntro: '',
+  loanScopeItems: [] as { t: string; d: string }[],
+  loanProcess: [] as { t: string; d: string }[],
+  loanFaq: [] as { t: string; d: string }[],
   loanProductName: '',
   loanInterestRate: '',
   loanTermMonths: '',
@@ -52,6 +57,11 @@ const blank = {
   loanBaseFee: 4000,
   loanSfPct: 1.5,
   loanSfNote: '',
+  loanScopeTitle: '',
+  loanScopeIntro: '',
+  loanScopeItems: [] as { t: string; d: string }[],
+  loanProcess: [] as { t: string; d: string }[],
+  loanFaq: [] as { t: string; d: string }[],
   loanProductName: '',
   loanInterestRate: '',
   loanTermMonths: '',
@@ -169,5 +179,25 @@ describe('szablon pożyczkowy', () => {
     expect(form.loanBaseFee).toBe(4000);
     expect(form.projectValue).toBe(3_000_000); // z blanku, nie z szablonu
     expect(form.clientName).toBe('');
+  });
+});
+
+describe('szablon niesie sekcje pożyczki', () => {
+  it('zakres, proces i FAQ wracają z szablonu bez zmian', () => {
+    const loanForm = {
+      ...mockForm,
+      offerKind: 'loan',
+      loanScopeTitle: 'Mapa drogowa / Audyt GOZ i wniosek',
+      loanScopeIntro: 'Zakres dla FENG.01.02.',
+      loanScopeItems: [{ t: 'Audyt GOZ', d: 'Przygotowanie audytu.' }],
+      loanProcess: [{ t: 'Weryfikacja Eksperta PARP', d: 'Ocena Mapy drogowej.' }],
+      loanFaq: [{ t: 'Co to Warunkowa Dotacja?', d: 'Część pożyczki umarzana po spełnieniu warunków.' }],
+    };
+    const form = applyTemplate(blank, extractTemplate(loanForm));
+    expect(form.loanScopeTitle).toBe(loanForm.loanScopeTitle);
+    expect(form.loanScopeIntro).toBe(loanForm.loanScopeIntro);
+    expect(form.loanScopeItems).toEqual(loanForm.loanScopeItems);
+    expect(form.loanProcess).toEqual(loanForm.loanProcess);
+    expect(form.loanFaq).toEqual(loanForm.loanFaq);
   });
 });

@@ -21,6 +21,12 @@ export const TEMPLATE_FIELDS = [
   'loanBaseFee',
   'loanSfPct',
   'loanSfNote',
+  // Sekcje 03/05/07 pożyczki per oferta — opis produktu, nie dane klienta.
+  'loanScopeTitle',
+  'loanScopeIntro',
+  'loanScopeItems',
+  'loanProcess',
+  'loanFaq',
   'loanProductName',
   'loanInterestRate',
   'loanTermMonths',
