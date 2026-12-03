@@ -15,6 +15,7 @@ import RichTextEditor from '@/components/RichTextEditor';
 import {
   NEEDS as DEFAULT_NEEDS,
   LOAN_SCOPE_PREP,
+  LOAN_SCOPE_INTRO,
   LOAN_PROCESS,
   loanFaqItems,
 } from '@/app/o/[token]/staticContent';
@@ -1800,7 +1801,7 @@ export default function OfferForm({
                 maxLength={500}
                 value={form.loanScopeIntro}
                 onChange={(e) => update('loanScopeIntro', e.target.value)}
-                placeholder="Szczegółowy zakres prac na etapie przygotowania…"
+                placeholder={LOAN_SCOPE_INTRO}
                 style={input}
               />
             </Field>

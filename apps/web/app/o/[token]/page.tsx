@@ -49,6 +49,10 @@ import {
   LOAN_PRICING_LEAD_CUSTOM_BASIS,
   EXEC_PROCESS,
   EXEC_FAQ_ITEMS,
+  LOAN_SCOPE_INTRO,
+  EXEC_SCOPE_INTRO,
+  PROCESS_LEAD,
+  EXEC_PROCESS_LEAD,
 } from './staticContent';
 
 export const dynamic = 'force-dynamic';
@@ -669,13 +673,11 @@ export default async function OfferPage({ params, searchParams }: Props) {
               ? {
                   prepLabel: 'Obsługa i rozliczanie projektu',
                   prepTag: 'w cenie oferty',
-                  prepIntro:
-                    'Szczegółowy zakres prac przy realizacji i rozliczeniu projektu, ' +
-                    'który ma już decyzję o dofinansowaniu.',
+                  prepIntro: EXEC_SCOPE_INTRO,
                 }
               : {})}
             {...(loanSections?.scope.title ? { prepLabel: loanSections.scope.title } : {})}
-            {...(loanSections?.scope.intro ? { prepIntro: loanSections.scope.intro } : {})}
+            {...(isLoan ? { prepIntro: loanSections?.scope.intro ?? LOAN_SCOPE_INTRO } : {})}
           />
         </section>
 
@@ -819,11 +821,17 @@ export default async function OfferPage({ params, searchParams }: Props) {
           <div className="section-head">
             <div className="section-kicker">05 · Schemat procesu</div>
             <h2>
-              Od spotkania <em>do umowy</em>
+              {isExec ? (
+                <>
+                  Od spotkania <em>do startu obsługi</em>
+                </>
+              ) : (
+                <>
+                  Od spotkania <em>do umowy</em>
+                </>
+              )}
             </h2>
-            <p className="section-lead">
-              Przejrzysty proces współpracy — od pierwszego kontaktu po podpisanie umowy.
-            </p>
+            <p className="section-lead">{isExec ? EXEC_PROCESS_LEAD : PROCESS_LEAD}</p>
           </div>
           <ProcessTimeline
             steps={

@@ -34,31 +34,31 @@ export const NEEDS = [
 export const SCOPE_PREP = [
   {
     t: 'Analiza potrzeb i potencjału pomysłu',
-    d: 'Weryfikujemy, czy projekt ma potencjał biznesowy, innowacyjny i ekologiczny. Oceniamy kondycję finansową i doradzamy, jak przygotować firmę do procesu aplikacyjnego.',
+    d: 'Sprawdzamy, czy Państwa pomysł ma potencjał biznesowy i innowacyjny, i mówimy wprost, jakie ma szanse w naborze. Oceniamy kondycję finansową firmy i podpowiadamy, jak ją przygotować do procesu aplikacyjnego.',
   },
   {
     t: 'Dobór struktury i budżetu projektu',
-    d: 'Analizujemy pomysł pod kątem kryteriów formalnych i merytorycznych, pomagając dobrać strukturę, zakres i wydatki tak, by zmaksymalizować wysokość dotacji i szanse na pozytywną ocenę.',
+    d: 'Zestawiamy pomysł z kryteriami formalnymi i merytorycznymi naboru. Dobieramy strukturę, zakres i wydatki tak, by projekt zyskał jak najwięcej punktów, a dotacja była możliwie wysoka.',
   },
   {
     t: 'Opracowanie dokumentacji aplikacyjnej',
-    d: 'Koordynujemy i opracowujemy pełną dokumentację projektu – wniosek, załączniki, harmonogramy i oświadczenia – zapewniając, że całość jest spójna, zgodna z wytycznymi i gotowa do złożenia.',
+    d: 'Koordynujemy i przygotowujemy całość dokumentacji: wniosek, załączniki, harmonogramy i oświadczenia. Dbamy, by komplet był spójny, zgodny z wytycznymi naboru i gotowy do złożenia.',
   },
   {
     t: 'Monitoring oceny wniosku',
-    d: 'Monitorujemy przebieg oceny, wprowadzamy niezbędne korekty. Gdy procedura tego wymaga – przygotowujemy klienta do spotkania panelowego z ekspertami.',
+    d: 'Śledzimy przebieg oceny i wprowadzamy niezbędne korekty. Gdy procedura przewiduje panel z ekspertami, przygotowujemy Państwa do rozmowy z oceniającymi.',
   },
   {
     t: 'Udział w panelu ekspertów',
-    d: 'Nasi doradcy uczestniczą w panelu, odpowiadając na pytania dotyczące aspektów formalnych i administracyjnych projektu.',
+    d: 'Nasi doradcy uczestniczą w panelu razem z Państwem i odpowiadają na pytania o formalne i administracyjne aspekty projektu.',
   },
   {
     t: 'Przygotowanie do podpisania umowy',
-    d: 'Po pozytywnej ocenie projektu pomagamy opracować wszystkie załączniki niezbędne do zawarcia umowy o dofinansowanie.',
+    d: 'Po pozytywnej ocenie przygotowujemy załączniki potrzebne do zawarcia umowy o dofinansowanie, żeby formalności zajęły jak najmniej czasu.',
   },
   {
     t: 'Wsparcie po negatywnej ocenie',
-    d: 'W przypadku odrzucenia wniosku przeprowadzamy analizę i – jeśli istnieją realne szanse – przygotowujemy skuteczny protest zgodnie z zasadami procedury odwoławczej.',
+    d: 'Jeśli wniosek zostanie odrzucony, analizujemy ocenę i sprawdzamy, czy są realne podstawy do odwołania. Gdy są, przygotowujemy protest zgodnie z procedurą odwoławczą.',
   },
 ];
 
@@ -138,35 +138,35 @@ export const CULTURE_SCOPE_EXEC = [
 export const SCOPE_EXEC = [
   {
     t: 'Spotkanie wprowadzające do realizacji projektu',
-    d: 'Przedstawienie zasad informacji i promocji, analiza zapisów umowy, omówienie harmonogramu zadań zaplanowanych w projekcie.',
+    d: 'Omawiamy zasady informacji i promocji, zapisy umowy o dofinansowanie oraz harmonogram zadań zaplanowanych w projekcie.',
   },
   {
     t: 'Monitoring harmonogramu rzeczowo-finansowego',
-    d: 'Bieżący nadzór nad postępem realizacji projektu i zgodnością z założeniami umowy.',
+    d: 'Na bieżąco nadzorujemy postęp projektu i jego zgodność z założeniami umowy.',
   },
   {
     t: 'Dokumenty dot. zmian w harmonogramie',
-    d: 'Przygotowywanie wniosków i aneksów związanych ze zmianami harmonogramu rzeczowo-finansowego.',
+    d: 'Przygotowujemy wnioski i aneksy związane ze zmianami harmonogramu rzeczowo-finansowego.',
   },
   {
     t: 'Nadzór nad wyborem wykonawców i dostawców',
-    d: 'Przygotowanie dokumentacji zamówień w ramach projektu, zgodnie z zasadą konkurencyjności.',
+    d: 'Przygotowujemy dokumentację zamówień w projekcie, zgodnie z zasadą konkurencyjności.',
   },
   {
     t: 'Wnioski o płatność',
-    d: 'Przygotowywanie wniosków o płatność zaliczkową, refundacyjną, sprawozdawczą i końcową.',
+    d: 'Przygotowujemy wnioski o płatność zaliczkową, refundacyjną, sprawozdawczą i końcową.',
   },
   {
     t: 'Konsultacje i doradztwo bieżące',
-    d: 'Stałe wsparcie związane z prawidłową realizacją projektu zgodnie z zapisami umowy o dofinansowanie.',
+    d: 'Wspieramy Państwa na co dzień w prawidłowej realizacji projektu zgodnie z umową o dofinansowanie.',
   },
   {
     t: 'Audyt dokumentacji i obsługa kontroli',
-    d: 'Audyt dokumentacji w przypadku kontroli, czynny udział Managera Projektu podczas kontroli na miejscu.',
+    d: 'Audytujemy dokumentację na wypadek kontroli, a Manager Projektu uczestniczy w kontroli na miejscu.',
   },
   {
     t: 'Kontakt z instytucją i obsługa systemu',
-    d: 'Bieżący kontakt z Instytucją Pośredniczącą/Zarządzającą i obsługa systemu teleinformatycznego.',
+    d: 'Na bieżąco kontaktujemy się z instytucją przyznającą dofinansowanie i obsługujemy system teleinformatyczny.',
   },
 ];
 
@@ -190,13 +190,25 @@ export const SCOPE_BY_VARIANT: Record<
 
 
 export const PROCESS = [
-  { t: 'Spotkanie z klientem', d: 'Omawiamy możliwości aplikowania, zakres współpracy i szanse projektu.' },
-  { t: 'Wysłanie oferty', d: 'Do 2 dni roboczych po spotkaniu klient otrzymuje spersonalizowaną ofertę.' },
-  { t: 'Omówienie oferty', d: 'Po 5 dniach roboczych kontaktujemy się w celu omówienia oferty i udzielenia wyjaśnień.' },
-  { t: 'Akceptacja oferty', d: 'Klient potwierdza gotowość do podpisania umowy i zakres współpracy.' },
+  {
+    t: 'Spotkanie z klientem',
+    d: 'Omawiamy możliwości aplikowania, zakres współpracy i realne szanse Państwa projektu.',
+  },
+  {
+    t: 'Wysłanie oferty',
+    d: 'W ciągu 2 dni roboczych od spotkania otrzymują Państwo ofertę dopasowaną do Państwa projektu.',
+  },
+  {
+    t: 'Omówienie oferty',
+    d: 'Po 5 dniach roboczych sami się z Państwem kontaktujemy, by omówić ofertę i odpowiedzieć na pytania.',
+  },
+  {
+    t: 'Akceptacja oferty',
+    d: 'Potwierdzają Państwo zakres współpracy i gotowość do podpisania umowy.',
+  },
   {
     t: 'Podpisana umowa. Start prac',
-    d: 'Po obustronnym podpisaniu umowy przystępujemy do przygotowania dokumentacji aplikacyjnej.',
+    d: 'Po podpisaniu umowy przez obie strony przystępujemy do przygotowania dokumentacji aplikacyjnej Państwa projektu.',
   },
 ];
 
@@ -217,8 +229,8 @@ export const CLIENT_LOGOS = [
 
 export const FAQ_ITEMS = [
   {
-    q: 'Co jeśli nasz wniosek nie otrzyma dofinansowania?',
-    a: 'Success fee naliczane jest wyłącznie po pozytywnej ocenie. Opłata wstępna pokrywa koszty przygotowania dokumentacji. W przypadku odrzucenia wniosku — jeśli istnieją szanse — przygotujemy protest zgodnie z procedurą odwoławczą.',
+    q: 'Co, jeśli nasz wniosek nie otrzyma dofinansowania?',
+    a: 'Wynagrodzenie wynikowe (success fee) płacą Państwo dopiero po pozytywnej ocenie wniosku. Jeśli wniosek zostanie odrzucony, a szanse będą realne, przygotujemy protest zgodnie z procedurą odwoławczą.',
   },
   {
     q: 'Czy mogę sam złożyć wniosek, a Wy tylko go zweryfikujecie?',
@@ -226,19 +238,19 @@ export const FAQ_ITEMS = [
   },
   {
     q: 'Jak długo trwa przygotowanie dokumentacji?',
-    a: 'Standardowo 6–10 tygodni od startu współpracy do złożenia wniosku — zależy od złożoności projektu, dostępności audytu energetycznego oraz harmonogramu naboru.',
+    a: 'Standardowo 6–10 tygodni od startu współpracy do złożenia wniosku — zależy od złożoności projektu oraz harmonogramu naboru.',
   },
   {
-    q: 'Czy współpraca obejmuje również obsługę po przyznaniu dofinansowania?',
-    a: 'Tak — jest to etap opcjonalny, rozliczany w modelu miesięcznym. Klient decyduje, czy chce kontynuować współpracę przy obsłudze projektu.',
+    q: 'Czy współpraca obejmuje obsługę po przyznaniu dofinansowania?',
+    a: 'Tak. Po decyzji o dofinansowaniu możemy poprowadzić projekt także w fazie realizacji i rozliczania. Czy obsługa jest opcjonalna, czy wliczona w cenę, wskazuje sekcja „Model wynagrodzenia” tej oferty.',
   },
   {
     q: 'Kto jest właścicielem dokumentacji po zakończeniu współpracy?',
-    a: 'Klient. Cała dokumentacja aplikacyjna oraz materiały powstałe w ramach usługi są własnością klienta — przekazujemy je w formie edytowalnej.',
+    a: 'Państwo. Całą dokumentację aplikacyjną i materiały powstałe w ramach usługi przekazujemy w formie edytowalnej, a po opłaceniu wszystkich faktur wynikających z umowy stają się one Państwa własnością.',
   },
   {
     q: 'Jak wygląda ochrona danych i informacji poufnych?',
-    a: 'Każda współpraca rozpoczyna się od podpisania NDA. Dane przechowujemy w zaszyfrowanej formie na serwerach zlokalizowanych w UE.',
+    a: 'Na życzenie klienta lub gdy wymaga tego specyfika projektu, współpracę rozpoczynamy od podpisania NDA. Dane przechowujemy w zaszyfrowanej formie na serwerach zlokalizowanych w UE.',
   },
 ];
 
@@ -253,45 +265,57 @@ export const FAQ_ITEMS = [
 export const LOAN_SCOPE_PREP = [
   {
     t: 'Analiza potrzeb i zdolności pożyczkowej',
-    d: 'Weryfikujemy kondycję finansową firmy i dobieramy produkt oraz kwotę pod realną zdolność pożyczkową, tak aby wniosek miał szansę na pozytywną decyzję.',
+    d: 'Oceniamy kondycję finansową firmy i dobieramy produkt oraz kwotę do Państwa realnej zdolności pożyczkowej, tak aby wniosek miał mocne podstawy do pozytywnej decyzji. Zaczynamy od liczb, bo od nich zależy, na jaką kwotę i na jakich warunkach można realnie liczyć.',
   },
   {
     t: 'Dobór instrumentu i struktury finansowania',
-    d: 'Analizujemy planowaną inwestycję pod kątem warunków produktu — zakresu kwalifikowanych wydatków, okresu spłaty i karencji — i proponujemy optymalną strukturę.',
+    d: 'Zestawiamy planowaną inwestycję z warunkami produktu: zakresem wydatków kwalifikowanych, okresem spłaty i karencją. Na tej podstawie proponujemy strukturę finansowania dopasowaną do Państwa planów i możliwości spłaty.',
   },
   {
     t: 'Opracowanie kompletnej dokumentacji',
-    d: 'Przygotowujemy wniosek o udzielenie pożyczki wraz z załącznikami, biznesplanem, prognozami finansowymi i harmonogramem inwestycji.',
+    d: 'Przygotowujemy wniosek o udzielenie pożyczki wraz z załącznikami: biznesplanem, prognozami finansowymi i harmonogramem inwestycji. Dbamy, by dokumenty były spójne i kompletne, co zmniejsza ryzyko wezwań do uzupełnień.',
   },
   {
     t: 'Prowadzenie sprawy do decyzji',
-    d: 'Odpowiadamy na pytania instytucji finansującej, uzupełniamy dokumenty i prowadzimy sprawę aż do decyzji pożyczkowej.',
+    d: 'Odpowiadamy na pytania instytucji finansującej, uzupełniamy dokumenty i prowadzimy sprawę aż do decyzji pożyczkowej. Na każdym etapie wiedzą Państwo, na jakim jesteśmy punkcie.',
   },
   {
     t: 'Przygotowanie do umowy',
-    d: 'Po pozytywnej decyzji pomagamy skompletować dokumenty niezbędne do podpisania umowy pożyczki i uruchomienia środków.',
+    d: 'Po pozytywnej decyzji pomagamy skompletować dokumenty potrzebne do podpisania umowy pożyczki i uruchomienia środków, aby inwestycja mogła ruszyć bez zbędnej zwłoki.',
   },
 ];
 
 export const LOAN_PROCESS = [
-  { t: 'Spotkanie z klientem', d: 'Omawiamy planowaną inwestycję, potrzeby finansowe i zakres współpracy.' },
-  { t: 'Wysłanie oferty', d: 'Do 2 dni roboczych po spotkaniu klient otrzymuje spersonalizowaną ofertę.' },
-  { t: 'Akceptacja oferty', d: 'Klient potwierdza zakres współpracy i gotowość do podpisania umowy.' },
-  { t: 'Wniosek o pożyczkę', d: 'Kompletujemy dokumentację i składamy wniosek do instytucji finansującej.' },
+  {
+    t: 'Spotkanie z klientem',
+    d: 'Rozmawiamy o planowanej inwestycji, Państwa potrzebach finansowych i zakresie współpracy.',
+  },
+  {
+    t: 'Wysłanie oferty',
+    d: 'W ciągu 2 dni roboczych od spotkania otrzymują Państwo ofertę dopasowaną do Państwa potrzeb.',
+  },
+  {
+    t: 'Akceptacja oferty',
+    d: 'Potwierdzają Państwo zakres współpracy i gotowość do podpisania umowy.',
+  },
+  {
+    t: 'Wniosek o pożyczkę',
+    d: 'Kompletujemy dokumentację i składamy wniosek do instytucji finansującej.',
+  },
   {
     t: 'Decyzja i wypłata środków',
-    d: 'Po pozytywnej decyzji pożyczkowej podpisywana jest umowa, a środki trafiają do firmy.',
+    d: 'Po pozytywnej decyzji pożyczkowej podpisywana jest umowa, a środki trafiają do Państwa firmy.',
   },
 ];
 
 const SF_FEE_FAQ_DEFAULT = {
   q: 'Kiedy płacę wynagrodzenie wynikowe?',
-  a: 'Dopiero po pozytywnej decyzji pożyczkowej — liczone jest od kwoty faktycznie przyznanej pożyczki. Jeśli pożyczka nie zostanie przyznana, wynagrodzenie wynikowe nie jest należne; opłata wstępna pokrywa koszt przygotowania dokumentacji.',
+  a: 'Dopiero po pozytywnej decyzji pożyczkowej, od kwoty faktycznie przyznanej pożyczki. Jeśli pożyczka nie zostanie przyznana, wynagrodzenie wynikowe nie jest należne, a opłata wstępna pokrywa koszt przygotowania dokumentacji.',
 };
 
 const SF_FEE_FAQ_CUSTOM_BASIS = {
   q: 'Kiedy płacę wynagrodzenie wynikowe?',
-  a: 'Podstawę naliczenia i termin płatności wskazuje sekcja „Model wynagrodzenia" tej oferty oraz umowa o współpracy. Jeśli pożyczka nie zostanie przyznana, wynagrodzenie wynikowe nie jest należne; opłata wstępna pokrywa koszt przygotowania dokumentacji.',
+  a: 'Podstawę naliczenia i termin płatności wskazują sekcja „Model wynagrodzenia” tej oferty oraz umowa o współpracy. Jeśli pożyczka nie zostanie przyznana, wynagrodzenie wynikowe nie jest należne, a opłata wstępna pokrywa koszt przygotowania dokumentacji.',
 };
 
 /**
@@ -315,24 +339,24 @@ export const LOAN_PRICING_LEAD_CUSTOM_BASIS =
 const LOAN_FAQ_BASE = [
   {
     q: 'Czym pożyczka różni się od dotacji?',
-    a: 'Pożyczkę trzeba zwrócić, ale na warunkach preferencyjnych — z niższym oprocentowaniem niż kredyt komercyjny i zwykle z karencją w spłacie kapitału. W zamian dostępność jest szersza i szybsza niż w konkursach dotacyjnych, a środki można przeznaczyć na inwestycję zaraz po podpisaniu umowy.',
+    a: 'Pożyczkę trzeba zwrócić, ale na warunkach preferencyjnych: z niższym oprocentowaniem niż kredyt komercyjny i zwykle z karencją w spłacie kapitału. W zamian jest szerzej dostępna i szybsza niż konkursy dotacyjne, a środki można przeznaczyć na inwestycję zaraz po podpisaniu umowy.',
   },
   SF_FEE_FAQ_DEFAULT,
   {
     q: 'Ile trwa proces do decyzji?',
-    a: 'Zwykle od kilku do kilkunastu tygodni — zależnie od kompletności dokumentów po stronie firmy oraz od instytucji finansującej. Prowadzimy sprawę do końca i informujemy o każdym etapie.',
+    a: 'Zwykle od kilku do kilkunastu tygodni, zależnie od kompletności dokumentów po Państwa stronie oraz od instytucji finansującej. Prowadzimy sprawę do końca i na każdym etapie informujemy Państwa o postępach.',
   },
   {
     q: 'Jakie dokumenty będą potrzebne?',
-    a: 'Przede wszystkim sprawozdania finansowe, dokumenty rejestrowe firmy oraz opis i kosztorys planowanej inwestycji. Pełną listę przekazujemy na starcie współpracy i pomagamy ją skompletować.',
+    a: 'Przede wszystkim sprawozdania finansowe, dokumenty rejestrowe firmy oraz opis i kosztorys planowanej inwestycji. Pełną listę przekazujemy na starcie współpracy i pomagamy ją skompletować, żeby ograniczyć liczbę uzupełnień.',
   },
   {
     q: 'Kto jest właścicielem dokumentacji po zakończeniu współpracy?',
-    a: 'Klient. Cała dokumentacja oraz materiały powstałe w ramach usługi są własnością klienta — przekazujemy je w formie edytowalnej.',
+    a: 'Państwo. Całą dokumentację i materiały powstałe w ramach usługi przekazujemy w formie edytowalnej, a po opłaceniu wszystkich faktur wynikających z umowy stają się one Państwa własnością.',
   },
   {
     q: 'Jak wygląda ochrona danych i informacji poufnych?',
-    a: 'Każda współpraca rozpoczyna się od podpisania NDA. Dane przechowujemy w zaszyfrowanej formie na serwerach zlokalizowanych w UE.',
+    a: 'Na życzenie klienta lub gdy wymaga tego specyfika projektu, współpracę rozpoczynamy od podpisania NDA. Dane przechowujemy w zaszyfrowanej formie na serwerach zlokalizowanych w UE.',
   },
 ];
 
@@ -366,43 +390,85 @@ export function loanFaqItems(sfNote: string | undefined): Array<{ q: string; a: 
 export const EXEC_PROCESS = [
   {
     t: 'Spotkanie z klientem',
-    d: 'Omawiamy projekt, obowiązki wynikające z umowy o dofinansowanie i oczekiwany zakres obsługi.',
+    d: 'Omawiamy Państwa projekt, obowiązki wynikające z umowy o dofinansowanie i oczekiwany zakres obsługi.',
   },
-  { t: 'Wysłanie oferty', d: 'Do 2 dni roboczych po spotkaniu klient otrzymuje spersonalizowaną ofertę.' },
-  { t: 'Akceptacja oferty', d: 'Klient potwierdza zakres obsługi i gotowość do podpisania umowy.' },
+  {
+    t: 'Wysłanie oferty',
+    d: 'W ciągu 2 dni roboczych od spotkania otrzymują Państwo ofertę dopasowaną do Państwa projektu.',
+  },
+  {
+    t: 'Akceptacja oferty',
+    d: 'Potwierdzają Państwo zakres obsługi i gotowość do podpisania umowy.',
+  },
   {
     t: 'Podpisana umowa. Przejęcie projektu',
-    d: 'Przechodzimy przez umowę o dofinansowanie, harmonogram rzeczowo-finansowy i dotychczasową korespondencję z instytucją.',
+    d: 'Przechodzimy przez umowę o dofinansowanie, harmonogram rzeczowo-finansowy i dotychczasową korespondencję z instytucją, żeby przejąć projekt bez luk.',
   },
   {
     t: 'Start obsługi',
-    d: 'Spotkanie wprowadzające, plan wniosków o płatność i bieżący nadzór nad realizacją projektu.',
+    d: 'Zaczynamy od spotkania wprowadzającego, następnie przygotowujemy plan wniosków o płatność i na bieżąco nadzorujemy realizację projektu.',
   },
 ];
 
 export const EXEC_FAQ_ITEMS = [
   {
-    q: 'Czy przejmujecie projekt, którego wniosek przygotował kto inny?',
-    a: 'Tak — to typowy przypadek dla tej usługi. Na starcie przechodzimy przez umowę o dofinansowanie, harmonogram rzeczowo-finansowy i dotychczasową korespondencję z instytucją, żeby przejąć projekt bez luk.',
+    q: 'Czy można przekazać Państwu projekt, którego wniosek przygotował ktoś inny?',
+    a: 'Tak. To typowy przypadek dla tej usługi. Na starcie przechodzimy przez umowę o dofinansowanie, harmonogram rzeczowo-finansowy i dotychczasową korespondencję z instytucją, żeby przejąć projekt bez luk.',
   },
   {
     q: 'Czy w tej ofercie jest wynagrodzenie od kwoty dofinansowania?',
-    a: 'Nie. Dofinansowanie zostało już przyznane, więc nie ma tu wynagrodzenia wynikowego ani opłaty wstępnej — jest wyłącznie stała stawka miesięczna za prowadzenie i rozliczanie projektu.',
+    a: 'Nie. Dofinansowanie zostało już przyznane, więc nie ma tu wynagrodzenia wynikowego ani opłaty wstępnej. Płacą Państwo wyłącznie stałą stawkę miesięczną za prowadzenie i rozliczanie projektu.',
   },
   {
     q: 'Od czego zależy długość współpracy?',
-    a: 'Od okresu realizacji wskazanego w umowie o dofinansowanie. Wynagrodzenie jest miesięczne, więc rozliczamy się za faktyczny czas obsługi projektu.',
+    a: 'Od okresu realizacji wskazanego w umowie o dofinansowanie. Wynagrodzenie jest miesięczne, więc płacą Państwo tylko za faktyczny czas obsługi projektu.',
   },
   {
     q: 'Kto prowadzi kontakt z instytucją?',
-    a: 'Bieżącą korespondencję i obsługę systemu teleinformatycznego prowadzimy my. Decyzje po stronie firmy zawsze pozostają u klienta, a w kontroli uczestniczymy razem z nim.',
+    a: 'Bieżącą korespondencję i obsługę systemu teleinformatycznego prowadzimy my. Decyzje po stronie firmy zawsze zostają u Państwa, a w kontroli uczestniczymy razem z Państwem.',
   },
   {
     q: 'Kto jest właścicielem dokumentacji po zakończeniu współpracy?',
-    a: 'Klient. Cała dokumentacja oraz materiały powstałe w ramach usługi są własnością klienta — przekazujemy je w formie edytowalnej.',
+    a: 'Państwo. Całą dokumentację i materiały powstałe w ramach usługi przekazujemy w formie edytowalnej, a po opłaceniu wszystkich faktur wynikających z umowy stają się one Państwa własnością.',
   },
   {
-    q: 'Jak wygląda ochrona danych i informacji poufnych?',
-    a: 'Każda współpraca rozpoczyna się od podpisania NDA. Dane przechowujemy w zaszyfrowanej formie na serwerach zlokalizowanych w UE.',
+    q: 'Jak chronimy dane i informacje poufne?',
+    a: 'Na życzenie klienta lub gdy wymaga tego specyfika projektu, współpracę rozpoczynamy od podpisania NDA. Dane przechowujemy w zaszyfrowanej formie na serwerach zlokalizowanych w UE.',
   },
 ];
+
+// =============================================================================
+// Zdania pod tytułami bloków zakresu (sekcja 03) i leady procesu (sekcja 05).
+// Jedno źródło dla strony oferty i slajdów PDF — wcześniej powielone w trzech
+// miejscach. Redakcja sprzedażowa 2026-12.
+// =============================================================================
+
+/** Dotacja, zakładka 1 (także Kultura). */
+export const SCOPE_PREP_INTRO =
+  'Szczegółowy zakres prac na etapie przygotowania kompletnej dokumentacji aplikacyjnej dla Projektu.';
+
+/** Dotacja, zakładka 2 „Obsługa i rozliczanie projektu” (także Kultura). */
+export const SCOPE_EXEC_INTRO =
+  'Po pozytywnej decyzji o dofinansowaniu możemy poprowadzić Państwa projekt także na etapie ' +
+  'realizacji, od spotkania wprowadzającego po rozliczenie końcowe.';
+
+/** Pożyczka — domyślne zdanie pod tytułem bloku (nadpisywalne per oferta). */
+export const LOAN_SCOPE_INTRO =
+  'Szczegółowy zakres prac: od oceny Państwa zdolności pożyczkowej, przez przygotowanie ' +
+  'kompletnego wniosku, po uruchomienie środków.';
+
+/** Realizacja i rozliczenie (offer_kind='exec'). */
+export const EXEC_SCOPE_INTRO =
+  'Szczegółowy zakres prac przy realizacji i rozliczeniu Państwa projektu, który ma już ' +
+  'decyzję o dofinansowaniu.';
+
+/** Lead sekcji 05 dla dotacji i pożyczki (nagłówek „Od spotkania do umowy”). */
+export const PROCESS_LEAD =
+  'Przejrzysty proces współpracy: od pierwszego kontaktu po podpisanie umowy.';
+
+/**
+ * Lead sekcji 05 dla realizacji (nagłówek „Od spotkania do startu obsługi”):
+ * proces tej oferty kończy się przejęciem projektu, nie podpisaniem umowy.
+ */
+export const EXEC_PROCESS_LEAD =
+  'Przejrzysty proces współpracy: od pierwszego kontaktu po przejęcie projektu i start obsługi.';

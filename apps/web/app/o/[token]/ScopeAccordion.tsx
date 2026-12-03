@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { SCOPE_EXEC_INTRO, SCOPE_PREP_INTRO } from './staticContent';
 
 type ScopeItem = { t: string; d: string };
 
@@ -16,7 +17,7 @@ export default function ScopeAccordion({
   // „Przygotowanie dokumentacji" opisywałaby coś, czego w tej ofercie nie ma.
   prepLabel = 'Przygotowanie dokumentacji',
   prepTag = 'w cenie oferty',
-  prepIntro = 'Szczegółowy zakres prac na etapie przygotowania kompletnej dokumentacji aplikacyjnej dla Projektu.',
+  prepIntro = SCOPE_PREP_INTRO,
   // W ofercie łączonej rozliczanie jest w cenie, a nie opcją — wpisany na sztywno
   // tag „opcjonalne" przeczył wtedy cennikowi, który je naliczał.
   execTag = 'opcjonalne',
@@ -105,10 +106,7 @@ export default function ScopeAccordion({
         {activeTab === 'prep' ? (
           <p>{prepIntro}</p>
         ) : (
-          <p>
-            Po pozytywnej decyzji o dofinansowaniu klient może kontynuować współpracę przy obsłudze
-            i rozliczeniu dofinansowanego projektu.
-          </p>
+          <p>{SCOPE_EXEC_INTRO}</p>
         )}
       </div>
       <ul className="scope-list">
