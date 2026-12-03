@@ -31,6 +31,7 @@ import { resolveLoanPricing, usesDefaultSfBasis } from '@/lib/pricing/loan';
 import { resolveExecPricing } from '@/lib/pricing/exec';
 import { normalizeOfferKind } from '@/lib/offers/kind';
 import { isTeamViewer } from '@/lib/auth/session';
+import { resolveLoanSections } from '@/lib/offers/loanSections';
 import { formatPct } from '@/lib/format/percent';
 import { applyOfferTokens, resolveOfferTokens } from '@/lib/offers/tokens';
 import { resolveScopeVariant } from '@/lib/offers/scopeVariant';
@@ -48,6 +49,10 @@ import {
   LOAN_PRICING_LEAD_CUSTOM_BASIS,
   EXEC_PROCESS,
   EXEC_FAQ_ITEMS,
+  LOAN_SCOPE_INTRO,
+  EXEC_SCOPE_INTRO,
+  PROCESS_LEAD,
+  EXEC_PROCESS_LEAD,
 } from './staticContent';
 
 export const dynamic = 'force-dynamic';
@@ -333,6 +338,9 @@ export default async function OfferPage({ params, searchParams }: Props) {
   // od pustego stringa (brak opisu), a `pstr` sklejałby oba do `''`.
   const rawSfNote: unknown = content.loan?.sfNote;
   const loanSfNote = typeof rawSfNote === 'string' ? rawSfNote : undefined;
+  // Sekcje 03/05/07 nadpisane per oferta — tylko pożyczka. `null` w każdym
+  // polu = tekst domyślny, więc oferty bez nadpisań wyglądają jak dotąd.
+  const loanSections = isLoan ? resolveLoanSections(content) : null;
   const loanProduct = {
     interestRate: pstr(rawLoanProduct.interestRate),
     termMonths: pstr(rawLoanProduct.termMonths),
@@ -651,7 +659,13 @@ export default async function OfferPage({ params, searchParams }: Props) {
           {/* Pożyczka: zakres do decyzji pożyczkowej; brak etapu rozliczania
               (nie ma części miesięcznej w modelu wynagrodzenia). */}
           <ScopeAccordion
-            prep={isExec ? SCOPE_EXEC : isLoan ? LOAN_SCOPE_PREP : scope.prep}
+            prep={
+              isExec
+                ? SCOPE_EXEC
+                : isLoan
+                  ? (loanSections?.scope.items ?? LOAN_SCOPE_PREP)
+                  : scope.prep
+            }
             exec={isGrant ? scope.exec : []}
             execTag={execIncluded ? 'w cenie oferty' : 'opcjonalne'}
             print={isPrint}
@@ -659,11 +673,11 @@ export default async function OfferPage({ params, searchParams }: Props) {
               ? {
                   prepLabel: 'Obsługa i rozliczanie projektu',
                   prepTag: 'w cenie oferty',
-                  prepIntro:
-                    'Szczegółowy zakres prac przy realizacji i rozliczeniu projektu, ' +
-                    'który ma już decyzję o dofinansowaniu.',
+                  prepIntro: EXEC_SCOPE_INTRO,
                 }
               : {})}
+            {...(loanSections?.scope.title ? { prepLabel: loanSections.scope.title } : {})}
+            {...(isLoan ? { prepIntro: loanSections?.scope.intro ?? LOAN_SCOPE_INTRO } : {})}
           />
         </section>
 
@@ -807,14 +821,22 @@ export default async function OfferPage({ params, searchParams }: Props) {
           <div className="section-head">
             <div className="section-kicker">05 · Schemat procesu</div>
             <h2>
-              Od spotkania <em>do umowy</em>
+              {isExec ? (
+                <>
+                  Od spotkania <em>do startu obsługi</em>
+                </>
+              ) : (
+                <>
+                  Od spotkania <em>do umowy</em>
+                </>
+              )}
             </h2>
-            <p className="section-lead">
-              Przejrzysty proces współpracy — od pierwszego kontaktu po podpisanie umowy.
-            </p>
+            <p className="section-lead">{isExec ? EXEC_PROCESS_LEAD : PROCESS_LEAD}</p>
           </div>
           <ProcessTimeline
-            steps={isExec ? EXEC_PROCESS : isLoan ? LOAN_PROCESS : PROCESS}
+            steps={
+              isExec ? EXEC_PROCESS : isLoan ? (loanSections?.process ?? LOAN_PROCESS) : PROCESS
+            }
             print={isPrint}
           />
         </section>
@@ -949,7 +971,11 @@ export default async function OfferPage({ params, searchParams }: Props) {
               dostają zestawu dotacyjnego jako zastępnika. */}
           <FaqAccordion
             items={
-              faqForKind.length > 0
+              // Najbardziej szczegółowe wygrywa: FAQ wpisane w tej ofercie →
+              // zestaw z panelu dla typu oferty → treść wbudowana.
+              loanSections?.faq
+                ? loanSections.faq
+                : faqForKind.length > 0
                 ? faqForKind.map((f) => ({ q: f.question, a: f.answer }))
                 : isLoan
                   ? loanFaqItems(loanSfNote)

@@ -12,8 +12,16 @@ import type { PaymentMilestone } from '@/lib/pricing/types';
 import { extractTemplate, applyTemplate } from '@/lib/offers/template';
 import { formatApiError } from '@/lib/api/issues';
 import RichTextEditor from '@/components/RichTextEditor';
-import { NEEDS as DEFAULT_NEEDS } from '@/app/o/[token]/staticContent';
+import {
+  NEEDS as DEFAULT_NEEDS,
+  LOAN_SCOPE_PREP,
+  LOAN_SCOPE_INTRO,
+  LOAN_PROCESS,
+  loanFaqItems,
+} from '@/app/o/[token]/staticContent';
+import PairListEditor, { type PairItem } from './PairListEditor';
 import { usePromptDialog } from '@/components/PromptDialog';
+import { resolveLoanSections } from '@/lib/offers/loanSections';
 import {
   normalizeScopeVariant,
   legacyScopeVariantFromName,
@@ -169,6 +177,17 @@ type FormState = {
   // Uwaga pilotaż 2026-07 (#5C): „Podsumowanie (footer)" zastąpione punktorami
   // w kafelku „Założenia oferty" (sekcja 04). Textarea: jeden punkt = jedna linia.
   calcBullets: string;
+  /**
+   * Pożyczka: sekcje 03 (Zakres), 05 (Proces) i 07 (FAQ) nadpisane per oferta.
+   * Puste = tekst domyślny. FAQ trzymamy w tym samym kształcie co pary
+   * tytuł/opis (t = pytanie, d = odpowiedź), żeby jeden edytor obsłużył trzy
+   * listy; na `{q, a}` zamieniamy dopiero przy zapisie.
+   */
+  loanScopeTitle: string;
+  loanScopeIntro: string;
+  loanScopeItems: PairItem[];
+  loanProcess: PairItem[];
+  loanFaq: PairItem[];
   /**
    * Oferta łączona: przygotowanie wniosku ORAZ obsługa i rozliczanie w cenie.
    * Znacznik musi być jawny — każdy segment cennika ma stawkę miesięczną 3 000 zł,
@@ -370,6 +389,7 @@ function initialFromOffer(offer: OfferDto): FormState {
       ? (c!.calcBullets as unknown[]).filter((b) => typeof b === 'string').join('\n')
       : '',
     programDescription: typeof c?.programDescription === 'string' ? c.programDescription : '',
+    ...loanSectionsToForm(offer.content),
     altPrograms,
     needs,
     programReason: typeof c?.programReason === 'string' ? c.programReason : '',
@@ -380,6 +400,41 @@ function initialFromOffer(offer: OfferDto): FormState {
     overrides: overridesFromOffer(offer),
     execFee: execFeeFromOffer(offer),
   };
+}
+
+/** Sekcje pożyczki z `offer.content` do stanu formularza. Brak = puste listy. */
+function loanSectionsToForm(content: unknown): Pick<
+  FormState,
+  'loanScopeTitle' | 'loanScopeIntro' | 'loanScopeItems' | 'loanProcess' | 'loanFaq'
+> {
+  const r = resolveLoanSections(content);
+  return {
+    loanScopeTitle: r.scope.title ?? '',
+    loanScopeIntro: r.scope.intro ?? '',
+    loanScopeItems: r.scope.items ?? [],
+    loanProcess: r.process ?? [],
+    loanFaq: (r.faq ?? []).map((f) => ({ t: f.q, d: f.a })),
+  };
+}
+
+/** Stan formularza do `content` — tylko pola, które coś niosą. */
+function loanSectionsToContent(form: FormState): Record<string, unknown> {
+  const clean = (items: PairItem[]) =>
+    items
+      .map((i) => ({ t: i.t.trim(), d: i.d.trim() }))
+      .filter((i) => i.t !== '');
+  const out: Record<string, unknown> = {};
+  const scopeItems = clean(form.loanScopeItems);
+  const scope: Record<string, unknown> = {};
+  if (form.loanScopeTitle.trim()) scope.title = form.loanScopeTitle.trim();
+  if (form.loanScopeIntro.trim()) scope.intro = form.loanScopeIntro.trim();
+  if (scopeItems.length > 0) scope.items = scopeItems;
+  if (Object.keys(scope).length > 0) out.loanScope = scope;
+  const process = clean(form.loanProcess);
+  if (process.length > 0) out.loanProcess = process;
+  const faq = clean(form.loanFaq).map((i) => ({ q: i.t, a: i.d }));
+  if (faq.length > 0) out.loanFaq = faq;
+  return out;
 }
 
 function blankInitial(): FormState {
@@ -418,6 +473,11 @@ function blankInitial(): FormState {
     execIncluded: false,
     calcBullets: '',
     programDescription: '',
+    loanScopeTitle: '',
+    loanScopeIntro: '',
+    loanScopeItems: [],
+    loanProcess: [],
+    loanFaq: [],
     altPrograms: [],
     needs: defaultNeeds(),
     programReason: '',
@@ -896,6 +956,9 @@ export default function OfferForm({
       .filter((s) => s !== '');
     if (calcBullets.length > 0) content.calcBullets = calcBullets;
     if (form.offerKind === 'grant' && form.execIncluded) content.execIncluded = true;
+    // Pożyczka: sekcje 03/05/07 per oferta. Zapisujemy tylko to, co wypełnione —
+    // brak klucza oznacza tekst domyślny (patrz resolveLoanSections).
+    if (form.offerKind === 'loan') Object.assign(content, loanSectionsToContent(form));
     if (form.programDescription.trim()) content.programDescription = form.programDescription;
     const cleanAlts = form.altPrograms.filter(
       (p) => p.name.trim() !== '' || p.desc.trim() !== '' || p.program.trim() !== '',
@@ -1708,6 +1771,80 @@ export default function OfferForm({
         </Section>
       )}
 
+      {/* Pożyczka: sekcje 03/05/07 per oferta. Domyślne teksty są ogólne dla
+          pożyczek i dla części produktów nietrafne (np. FENG.01.02 z Mapą
+          drogową / Audytem GOZ i Warunkową Dotacją). Pusta lista = tekst
+          domyślny, więc istniejące oferty się nie zmieniają. */}
+      {form.offerKind === 'loan' && (
+        <Section title="Zakres, proces i FAQ (sekcje 03, 05, 07) — pożyczka">
+          <p style={hint}>
+            Wypełnij tylko to, co dla tego produktu ma brzmieć inaczej niż tekst domyślny. Puste
+            pole lub lista = tekst domyślny. „Wczytaj tekst domyślny” daje punkt startu do
+            poprawek. Te pola zapisują się też w szablonie.
+          </p>
+
+          <h3 style={subHead}>03 · Zakres usługi</h3>
+          <Grid2>
+            <Field label="Tytuł bloku (puste = „Przygotowanie dokumentacji”)">
+              <input
+                type="text"
+                maxLength={200}
+                value={form.loanScopeTitle}
+                onChange={(e) => update('loanScopeTitle', e.target.value)}
+                placeholder="np. Mapa drogowa / Audyt GOZ i wniosek"
+                style={input}
+              />
+            </Field>
+            <Field label="Zdanie pod tytułem (puste = domyślne)">
+              <input
+                type="text"
+                maxLength={500}
+                value={form.loanScopeIntro}
+                onChange={(e) => update('loanScopeIntro', e.target.value)}
+                placeholder={LOAN_SCOPE_INTRO}
+                style={input}
+              />
+            </Field>
+          </Grid2>
+          <p style={hint}>Znacznik „w cenie oferty” przy bloku zostaje bez zmian.</p>
+          <div style={{ marginTop: 10 }}>
+            <PairListEditor
+              items={form.loanScopeItems}
+              onChange={(v) => update('loanScopeItems', v)}
+              firstLabel="Tytuł pozycji"
+              secondLabel="Opis pozycji"
+              addLabel="Dodaj pozycję zakresu"
+              defaults={LOAN_SCOPE_PREP}
+              emptyHint={`Oferta pokazuje domyślny zakres pożyczkowy (${LOAN_SCOPE_PREP.length} pozycji).`}
+            />
+          </div>
+
+          <h3 style={subHead}>05 · Schemat procesu</h3>
+          <PairListEditor
+            items={form.loanProcess}
+            onChange={(v) => update('loanProcess', v)}
+            firstLabel="Nazwa kroku"
+            secondLabel="Opis kroku"
+            addLabel="Dodaj krok"
+            defaults={LOAN_PROCESS}
+            emptyHint={`Oferta pokazuje domyślny proces pożyczkowy (${LOAN_PROCESS.length} kroków).`}
+          />
+
+          <h3 style={subHead}>07 · FAQ</h3>
+          <PairListEditor
+            items={form.loanFaq}
+            onChange={(v) => update('loanFaq', v)}
+            firstLabel="Pytanie"
+            secondLabel="Odpowiedź"
+            addLabel="Dodaj pytanie"
+            // Ten sam wariant FAQ, który pokaże oferta po zapisie — zależy od
+            // opisu wynagrodzenia wynikowego (patrz loanFaqItems).
+            defaults={loanFaqItems(form.loanSfNote).map((f) => ({ t: f.q, d: f.a }))}
+            emptyHint="Oferta pokazuje FAQ pożyczkowe z panelu (Ustawienia → FAQ, zakładka Pożyczka), a gdy tam pusto — wbudowane."
+          />
+        </Section>
+      )}
+
       {/* SECTION 04b: Pricing (live preview) — tylko dotacja */}
       {form.offerKind === 'grant' && (
       <Section title="Pricing (live preview)">
@@ -2168,6 +2305,12 @@ const textarea: React.CSSProperties = {
   resize: 'vertical',
   lineHeight: 1.5,
   padding: 10,
+};
+const subHead: React.CSSProperties = {
+  fontSize: 14,
+  fontWeight: 700,
+  color: '#1B2A4A',
+  margin: '20px 0 8px',
 };
 const hint: React.CSSProperties = {
   fontSize: 12,

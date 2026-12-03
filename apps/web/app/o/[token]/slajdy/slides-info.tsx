@@ -1,4 +1,5 @@
 import Slide, { SlideHead } from './Slide';
+import { PROCESS_LEAD } from '../staticContent';
 
 type Footer = { no: string; footer: string };
 
@@ -74,7 +75,7 @@ export function ProcessSlide({ no, footer, steps }: Footer & { steps: TextItem[]
         Od spotkania <em>do umowy</em>
       </SlideHead>
       <p className="sl-lead sl-lead--wide">
-        Przejrzysty proces współpracy, od pierwszego kontaktu po podpisanie umowy.
+        {PROCESS_LEAD}
       </p>
       <div className="sl-process">
         <div className="sl-rail" style={{ left: edge, right: edge }} />

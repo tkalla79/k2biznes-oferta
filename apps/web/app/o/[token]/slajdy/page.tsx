@@ -25,7 +25,7 @@ import { normalizeOfferKind } from '@/lib/offers/kind';
 import { sanitizeRichText, sanitizeProse } from '@/lib/richtext';
 import type { PricingVariant } from '@/lib/pricing';
 import { applyOfferTokens, resolveOfferTokens } from '@/lib/offers/tokens';
-import { PROCESS, FAQ_ITEMS } from '../staticContent';
+import { PROCESS, FAQ_ITEMS, SCOPE_PREP_INTRO, SCOPE_EXEC_INTRO } from '../staticContent';
 import { grantFaq, slideScope } from './prepare';
 import { splitBullets, splitNotes } from './paginate';
 import type { FaqRow } from './prepare';
@@ -193,7 +193,7 @@ export default async function SlidesPage({ params }: Props) {
         d={{
           headStart: 'Co dokładnie robimy ',
           headEm: 'dla Państwa projektu',
-          lead: 'Szczegółowy zakres prac na etapie przygotowania kompletnej dokumentacji aplikacyjnej dla Projektu.',
+          lead: SCOPE_PREP_INTRO,
           tabs,
           active: 0,
           items: prep,
@@ -206,7 +206,7 @@ export default async function SlidesPage({ params }: Props) {
           d={{
             headStart: 'Obsługa i ',
             headEm: 'rozliczanie projektu',
-            lead: 'Po pozytywnej decyzji o dofinansowaniu klient może kontynuować współpracę przy obsłudze i rozliczeniu dofinansowanego projektu.',
+            lead: SCOPE_EXEC_INTRO,
             tabs,
             active: 1,
             items: exec,
