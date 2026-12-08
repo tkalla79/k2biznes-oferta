@@ -1970,8 +1970,11 @@ main { display: block; }
   .cennik-footer p, .cennik-notes p, .intro-copy > p,
   .reco-basis p, .reco-basis li {
     font-family: var(--sans) !important;
-    text-align: justify;
+    /* Do lewej, nie justowane: przy długich polskich słowach justowanie robiło
+       w wąskich kolumnach PDF widoczne dziury między wyrazami. */
+    text-align: left !important;
   }
+  .exec-fee p, .loan-fee-label span { text-align: left !important; }
 
   /* Sekcja 01 w druku: ta sama miara i odstepy co blok programu. */
   .reco-basis { max-width: none !important; padding: 4px 0 4px 18px !important; }
@@ -2061,8 +2064,10 @@ main { display: block; }
   .v-sched-row { font-size: 8pt !important; }
   .v-selected { font-size: 7.5pt !important; }
   .exec-fee { page-break-inside: avoid; padding: 20px !important; }
-  /* STR.9 — podsumowanie/notatka cennika na OSOBNĄ stronę (poniżej boxu rozliczenia) */
-  .cennik-footer, .cennik-notes { page-break-before: always; page-break-inside: avoid; }
+  /* STR.9 — podsumowanie/notatka cennika: bez dzielenia ramki między strony.
+     Wymuszona nowa strona (dawniej) zostawiała kartkę z jedną ramką, gdy cennik
+     kończył się wysoko (oferta K2/2026/12/002, str. 7). */
+  .cennik-footer, .cennik-notes { page-break-inside: avoid; break-inside: avoid; }
   .cennik-footer p, .cennik-notes p { font-size: 12pt !important; line-height: 1.7 !important; }
 
   /* STR.10 — DLACZEGO K2 (06) na WŁASNEJ stronie. Uwaga Karolina 2026-07: case
@@ -2126,7 +2131,7 @@ main { display: block; }
 /* Warunki produktu w karcie rekomendowanej (sekcja 02). */
 .loan-terms {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px 24px;
   margin: 18px 0 0;
 }
@@ -2144,6 +2149,24 @@ main { display: block; }
   font-size: 19px;
   color: var(--ink);
   letter-spacing: -.01em;
+}
+/* Warunek opisowy (zdanie, nie liczba) — krój tekstowy zamiast dużego szeryfu. */
+.loan-terms dd.is-long {
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+@media (max-width: 720px) {
+  .loan-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+  .loan-terms { gap: 10px 18px !important; }
+  .loan-terms dd { font-size: 14pt !important; }
+  .loan-terms dd.is-long { font-size: 10pt !important; line-height: 1.45 !important; }
+  /* Cennik pożyczki w całości na jednej stronie — trzy wiersze i suma czytane razem. */
+  .loan-fee { page-break-inside: avoid; break-inside: avoid; }
 }
 
 /* Cennik pożyczki (sekcja 04) — trzy wiersze zamiast kart wariantów. */

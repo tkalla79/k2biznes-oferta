@@ -55,6 +55,9 @@ import {
   EXEC_PROCESS_LEAD,
 } from './staticContent';
 
+/** Najdłuższy warunek pożyczki pisany dużym szeryfem (np. „2% w skali roku”). */
+const LOAN_TERM_SHORT_MAX = 24;
+
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
@@ -358,6 +361,11 @@ export default async function OfferPage({ params, searchParams }: Props) {
         { label: 'Wkład własny', value: loanProduct.ownContribution },
       ].filter((t) => t.value.trim() !== '')
     : [];
+  // Warunek pożyczki „krótki” (kwota, „2%”, „10 mies.”) idzie dużym szeryfem jak
+  // liczby w ofercie dotacyjnej. Dłuższy opis tym krojem rozlewał się w wąskie,
+  // wysokie kolumny (oferta K2/2026/12/002), więc dostaje mniejszy krój tekstowy,
+  // a w kafelkach sekcji 04 w ogóle się nie powtarza — pełny opis jest w 02.
+  const isShortTerm = (v: string) => v.trim().length <= LOAN_TERM_SHORT_MAX;
   // Punktory kafelka (sekcja 04) — renderowane tylko gdy niepuste.
   const calcBullets = Array.isArray(content.calcBullets)
     ? content.calcBullets.filter((b) => typeof b === 'string' && b.trim() !== '')
@@ -567,7 +575,7 @@ export default async function OfferPage({ params, searchParams }: Props) {
                     {loanTerms.map((t) => (
                       <div key={t.label}>
                         <dt>{t.label}</dt>
-                        <dd>{t.value}</dd>
+                        <dd className={isShortTerm(t.value) ? undefined : 'is-long'}>{t.value}</dd>
                       </div>
                     ))}
                   </dl>
@@ -737,13 +745,13 @@ export default async function OfferPage({ params, searchParams }: Props) {
                   <div className="cr-label">Wnioskowana kwota pożyczki</div>
                   <div className="cr-val cr-val-accent">{fmt(dto.projectValue)}</div>
                 </div>
-                {loanProduct.interestRate.trim() !== '' && (
+                {loanProduct.interestRate.trim() !== '' && isShortTerm(loanProduct.interestRate) && (
                   <div className="cr-item">
                     <div className="cr-label">Oprocentowanie</div>
                     <div className="cr-val">{loanProduct.interestRate}</div>
                   </div>
                 )}
-                {loanProduct.termMonths.trim() !== '' && (
+                {loanProduct.termMonths.trim() !== '' && isShortTerm(loanProduct.termMonths) && (
                   <div className="cr-item">
                     <div className="cr-label">Okres spłaty</div>
                     <div className="cr-val">{loanProduct.termMonths}</div>
