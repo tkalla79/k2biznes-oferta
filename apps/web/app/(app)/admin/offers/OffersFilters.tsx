@@ -15,6 +15,13 @@ const STATUS_OPTIONS: { value: Status; label: string }[] = [
   { value: 'expired', label: 'Wygasłe' },
 ];
 
+const KIND_OPTIONS = [
+  { value: '', label: 'Wszystkie typy' },
+  { value: 'grant', label: 'Dotacja' },
+  { value: 'loan', label: 'Pożyczka' },
+  { value: 'exec', label: 'Realizacja i rozliczenie' },
+];
+
 const SORT_OPTIONS = [
   { value: 'createdAt:desc', label: 'Najnowsze' },
   { value: 'createdAt:asc', label: 'Najstarsze' },
@@ -29,6 +36,7 @@ export default function OffersFilters({
   programs,
   initial,
   canSeeDeleted = false,
+  people = [],
 }: {
   programs: ProgramOpt[];
   initial: {
@@ -37,9 +45,13 @@ export default function OffersFilters({
     programId: string;
     sort: string;
     deleted: boolean;
+    kind: string;
+    consultant: string;
   };
   // Kosz widzi tylko admin+ — konsultantowi nie pokazujemy nawet przelacznika.
   canSeeDeleted?: boolean;
+  /** Osoby do filtra „Konsultant”; pusta lista = filtr ukryty (konsultant widzi tylko swoje). */
+  people?: { id: string; label: string }[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -48,6 +60,8 @@ export default function OffersFilters({
   const [programId, setProgramId] = useState(initial.programId);
   const [sort, setSort] = useState(initial.sort);
   const [deleted, setDeleted] = useState(initial.deleted);
+  const [kind, setKind] = useState(initial.kind);
+  const [consultant, setConsultant] = useState(initial.consultant);
 
   function applyFilters(updates?: Partial<{
     statuses: Set<Status>;
@@ -55,6 +69,8 @@ export default function OffersFilters({
     deleted: boolean;
     programId: string;
     sort: string;
+    kind: string;
+    consultant: string;
   }>) {
     const sp = new URLSearchParams();
     const finalStatuses = updates?.statuses ?? statuses;
@@ -62,12 +78,16 @@ export default function OffersFilters({
     const finalProgram = updates?.programId ?? programId;
     const finalSort = updates?.sort ?? sort;
     const finalDeleted = updates?.deleted ?? deleted;
+    const finalKind = updates?.kind ?? kind;
+    const finalConsultant = updates?.consultant ?? consultant;
 
     if (finalStatuses.size > 0) sp.set('status', Array.from(finalStatuses).join(','));
     if (finalClient.trim()) sp.set('clientName', finalClient.trim());
     if (finalProgram) sp.set('programId', finalProgram);
     if (finalSort !== 'createdAt:desc') sp.set('sort', finalSort);
     if (finalDeleted) sp.set('deleted', '1');
+    if (finalKind) sp.set('kind', finalKind);
+    if (finalConsultant) sp.set('consultant', finalConsultant);
 
     startTransition(() => {
       const qs = sp.toString();
@@ -89,6 +109,8 @@ export default function OffersFilters({
     setProgramId('');
     setSort('createdAt:desc');
     setDeleted(false);
+    setKind('');
+    setConsultant('');
     startTransition(() => router.push('/admin/offers'));
   }
 
@@ -101,7 +123,13 @@ export default function OffersFilters({
   }
 
   const hasFilters =
-    statuses.size > 0 || clientName.trim() || programId || sort !== 'createdAt:desc' || deleted;
+    statuses.size > 0 ||
+    clientName.trim() ||
+    programId ||
+    sort !== 'createdAt:desc' ||
+    deleted ||
+    kind ||
+    consultant;
 
   return (
     <section style={panel}>
@@ -173,6 +201,43 @@ export default function OffersFilters({
             </optgroup>
           ))}
         </select>
+
+        <select
+          value={kind}
+          onChange={(e) => {
+            setKind(e.target.value);
+            applyFilters({ kind: e.target.value });
+          }}
+          style={select}
+          disabled={pending}
+          aria-label="Typ oferty"
+        >
+          {KIND_OPTIONS.map((k) => (
+            <option key={k.value} value={k.value}>
+              {k.label}
+            </option>
+          ))}
+        </select>
+
+        {people.length > 0 && (
+          <select
+            value={consultant}
+            onChange={(e) => {
+              setConsultant(e.target.value);
+              applyFilters({ consultant: e.target.value });
+            }}
+            style={select}
+            disabled={pending}
+            aria-label="Konsultant"
+          >
+            <option value="">Wszyscy konsultanci</option>
+            {people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        )}
 
         <select
           value={sort}

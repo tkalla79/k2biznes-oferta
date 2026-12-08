@@ -13,6 +13,8 @@ import { requireSession } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import OfferRowActions from './OfferRowActions';
 import OffersFilters from './OffersFilters';
+import { StatusButton } from './StatusChange';
+import { OFFER_KINDS, normalizeOfferKind, type OfferKind } from '@/lib/offers/kind';
 import type { Database } from '@k2/database/types';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +42,9 @@ export default async function OffersListPage({
   // wierszy z ustawionym `deleted_at`.
   const isAdmin = session.role === 'admin' || session.role === 'super_admin';
   const showDeleted = isAdmin && parseStr(searchParams.deleted, 4) === '1';
+  const kind = parseKind(searchParams.kind);
+  // Filtr konsultanta tylko dla admina — konsultant i tak widzi wyłącznie swoje.
+  const consultantId = isAdmin ? parseUuid(searchParams.consultant) : undefined;
 
   const sb = createAdminClient();
 
@@ -50,11 +55,20 @@ export default async function OffersListPage({
     .eq('is_active', true)
     .order('display_order');
 
+  // Lista osób do filtra „Konsultant” (admin+).
+  const { data: people } = isAdmin
+    ? await sb
+        .from('profiles')
+        .select('id, full_name, email')
+        .is('deleted_at', null)
+        .order('full_name')
+    : { data: [] as { id: string; full_name: string | null; email: string }[] };
+
   // Bazowe query — select w jednym stringu, żeby typegen Supabase się zatypował
   let q = sb
     .from('offers')
     .select(
-      'id, offer_number, status, client_name, program_label, project_value, funding_rate, accepted_fee, accepted_variant, sent_at, accepted_at, created_at, view_count, client_token, created_by',
+      'id, offer_number, status, client_name, program_label, project_value, funding_rate, accepted_fee, accepted_variant, sent_at, accepted_at, created_at, view_count, client_token, created_by, offer_kind, offered_variants, expires_at',
       { count: 'exact' },
     );
   q = showDeleted ? q.not('deleted_at', 'is', null) : q.is('deleted_at', null);
@@ -66,6 +80,12 @@ export default async function OffersListPage({
   if (status.length > 0) q = q.in('status', status);
   if (clientName) q = q.ilike('client_name', `%${clientName}%`);
   if (programId) q = q.eq('program_id', programId);
+  if (kind) q = q.eq('offer_kind', kind);
+  // „Konsultant” = przypisany do oferty albo jej autor — tak samo, jak konsultant
+  // widzi swoje oferty.
+  if (consultantId) {
+    q = q.or(`created_by.eq.${consultantId},assigned_consultant_id.eq.${consultantId}`);
+  }
 
   q = q.order(sort.column, { ascending: sort.dir === 'asc' });
   const from = (page - 1) * PAGE_SIZE;
@@ -141,8 +161,11 @@ export default async function OffersListPage({
               : searchParams.sort
             : 'createdAt:desc',
           deleted: showDeleted,
+          kind: kind ?? '',
+          consultant: consultantId ?? '',
         }}
         canSeeDeleted={isAdmin}
+        people={(people ?? []).map((p) => ({ id: p.id, label: p.full_name || p.email }))}
       />
 
       {showDeleted && (
@@ -228,6 +251,17 @@ export default async function OffersListPage({
                     >
                       {o.status === 'draft' ? 'Podgląd (draft) ↗' : 'Podgląd ↗'}
                     </a>
+                    {isAdmin && !showDeleted && (
+                      <StatusButton
+                        offerId={o.id}
+                        offerNumber={o.offer_number}
+                        clientName={o.client_name}
+                        status={o.status}
+                        expiresAt={o.expires_at}
+                        offerKind={normalizeOfferKind(o.offer_kind)}
+                        offeredVariants={o.offered_variants}
+                      />
+                    )}
                     {isAdmin && (
                       <OfferRowActions
                         offerId={o.id}
@@ -273,6 +307,17 @@ function parseStatus(v: string | string[] | undefined): OfferStatus[] {
     .split(',')
     .map((s) => s.trim())
     .filter((s): s is OfferStatus => ALL_STATUSES.includes(s as OfferStatus));
+}
+
+function parseKind(v: string | string[] | undefined): OfferKind | undefined {
+  if (Array.isArray(v)) v = v[0];
+  return OFFER_KINDS.includes(v as OfferKind) ? (v as OfferKind) : undefined;
+}
+
+// Wartość trafia do filtra PostgREST `or(...)`, więc przepuszczamy tylko UUID.
+function parseUuid(v: string | string[] | undefined): string | undefined {
+  if (Array.isArray(v)) v = v[0];
+  return v && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) ? v : undefined;
 }
 
 const SORT_MAP: Record<string, { column: string; dir: 'asc' | 'desc' }> = {

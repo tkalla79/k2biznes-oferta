@@ -4,8 +4,9 @@
  * Model:
  * 1. Historyczna baseline = średnia miesięczna accepted/revenue z ostatnich N miesięcy
  *    (default 12; domyślnie używa wszystkich danych jakie są).
- * 2. Pending uplift = pending oferty (sent/viewed) razy historyczna konwersja
- *    (viewed_to_accepted z stats_overview).
+ * 2. Pending uplift = pipeline (szacunkowe wynagrodzenie ofert sent/viewed,
+ *    `lib/stats/pipeline.ts` — wszystkie typy ofert, z cennikiem ręcznym) razy
+ *    historyczna konwersja (viewed_to_accepted z stats_overview).
  * 3. Forecast per miesiąc = baseline (stała) + pending uplift (rozłożony liniowo
  *    na pierwsze 3 miesiące — zakładamy że pending zamknie się w Q+1).
  *
@@ -14,22 +15,24 @@
  */
 import { createAdminClient } from '@/lib/supabase/admin';
 import { fetchOverview } from './overview';
+import { fetchPipeline } from './pipeline';
 import { MonthlyPipelineArraySchema } from './schemas';
 import type { ForecastMonth, ForecastResult, MonthlyPipeline, OverviewStats } from './types';
 
 const FORECAST_HORIZON = 12;
 const PENDING_UPLIFT_SPREAD_MONTHS = 3;
 
-export async function fetchForecast(monthsBack = 12): Promise<ForecastResult> {
+export async function fetchForecast(monthsBack = 12, pipelineTotal?: number): Promise<ForecastResult> {
   const sb = createAdminClient();
-  const [historyRes, overview] = await Promise.all([
+  const [historyRes, overview, pipeline] = await Promise.all([
     sb.rpc('stats_pipeline_by_month', { months_back: monthsBack }),
     fetchOverview(),
+    pipelineTotal == null ? fetchPipeline().then((p) => p.total) : Promise.resolve(pipelineTotal),
   ]);
   if (historyRes.error) throw new Error(`stats_pipeline_by_month failed: ${historyRes.error.message}`);
 
   const history = MonthlyPipelineArraySchema.parse(historyRes.data ?? []);
-  return computeForecast(history, overview);
+  return computeForecast(history, overview, pipeline);
 }
 
 /** ISO YYYY-MM bieżącego miesiąca (lokalny czas). */
@@ -37,7 +40,15 @@ function currentMonthKey(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
-export function computeForecast(history: MonthlyPipeline[], overview: OverviewStats): ForecastResult {
+/**
+ * `pipeline` — szacunkowe wynagrodzenie ofert w toku. Bez niego (stare
+ * wywołania, testy) model bierze dawną kolumnę SQL `pipeline_sf_var1_sum`.
+ */
+export function computeForecast(
+  history: MonthlyPipeline[],
+  overview: OverviewStats,
+  pipeline: number = overview.revenue.pipeline_sf_var1_sum,
+): ForecastResult {
   // Code review PR #6: wyklucz partial current month z baseline. SQL function
   // zwraca też miesiąc bieżący ale z niepełną liczbą dni — średnia byłaby
   // systematycznie zaniżona o czynnik (days_elapsed / days_in_month).
@@ -50,8 +61,7 @@ export function computeForecast(history: MonthlyPipeline[], overview: OverviewSt
   const avgAccepted = monthsUsed > 0 ? sumAccepted / monthsUsed : 0;
   const avgRevenue = monthsUsed > 0 ? sumRevenue / monthsUsed : 0;
 
-  const pendingRevenue =
-    overview.revenue.pipeline_sf_var1_sum * (overview.conversion.viewed_to_accepted || 0);
+  const pendingRevenue = pipeline * (overview.conversion.viewed_to_accepted || 0);
 
   const forecast: ForecastMonth[] = [];
   const now = new Date();
