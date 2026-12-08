@@ -83,6 +83,13 @@ describe('computeForecast', () => {
     expect(r.forecast[0].pipeline_pending_revenue).toBe(0);
   });
 
+  it('pipeline podany z zewnątrz (wszystkie typy ofert) zastępuje dawną kolumnę SQL', () => {
+    // 600 000 × konwersja 0.5 = 300 000, rozłożone na 3 miesiące.
+    const r = computeForecast([], overviewBase, 600_000);
+    expect(r.forecast[0].pipeline_pending_revenue).toBe(100_000);
+    expect(r.forecast[3].pipeline_pending_revenue).toBe(0);
+  });
+
   it('exclude current partial month z baseline (PR #6 review fix)', () => {
     // Bieżący miesiąc ma niepełną liczbę dni — wcześniej był wliczany do
     // baseline'u i zaniżał średnią. Teraz filtrujemy go out.
