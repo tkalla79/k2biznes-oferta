@@ -31,6 +31,7 @@ import { resolveLoanPricing, usesDefaultSfBasis } from '@/lib/pricing/loan';
 import { resolveExecPricing } from '@/lib/pricing/exec';
 import { normalizeOfferKind } from '@/lib/offers/kind';
 import { isTeamViewer } from '@/lib/auth/session';
+import { verifyPdfBypass } from '@/lib/pdf-bypass';
 import { resolveLoanSections } from '@/lib/offers/loanSections';
 import { formatPct } from '@/lib/format/percent';
 import { applyOfferTokens, resolveOfferTokens } from '@/lib/offers/tokens';
@@ -63,7 +64,7 @@ export const runtime = 'nodejs';
 
 type Props = {
   params: { token: string };
-  searchParams: { print?: string; __preview?: string };
+  searchParams: { print?: string; __preview?: string; __pdfBypass?: string; __pdfTs?: string };
 };
 
 /**
@@ -140,7 +141,17 @@ export default async function OfferPage({ params, searchParams }: Props) {
     offer = ctx.offer;
     isActive = ctx.isActive;
     if (offer.status === 'draft') {
-      const ok = await isAuthorizedPreview(offer.created_by);
+      // PDF wersji roboczej: Chromium nie ma sesji zespołu, więc wpuszczamy go po
+      // podpisie HMAC wystawionym przez trasę PDF — ta sama trasa sprawdziła
+      // wcześniej, że PDF draftu pobiera ktoś uprawniony.
+      const ok =
+        (searchParams.print === 'true' &&
+          !!searchParams.__pdfBypass &&
+          !!searchParams.__pdfTs &&
+          (await verifyPdfBypass(params.token, searchParams.__pdfBypass, searchParams.__pdfTs).catch(
+            () => false,
+          ))) ||
+        (await isAuthorizedPreview(offer.created_by));
       if (!ok) notFound();
       isPreview = true;
     }
@@ -408,7 +419,24 @@ export default async function OfferPage({ params, searchParams }: Props) {
   const tracking = !isPrint && !isPreview && !isTeamView && isActive;
 
   // Status / preview banners
-  const previewBanner = isPreview ? (
+  // W PDF wersji roboczej zamiast przyklejonego paska (w druku powtarzałby się na
+  // każdej stronie, przykrywając treść) jedna wyraźna adnotacja na początku.
+  const previewBanner = isPreview && isPrint ? (
+    <div
+      style={{
+        margin: '0 0 12px',
+        padding: '8px 12px',
+        border: '1px dashed #c92b3a',
+        borderRadius: 6,
+        color: '#c92b3a',
+        fontSize: '10pt',
+        fontWeight: 600,
+        textAlign: 'center',
+      }}
+    >
+      WERSJA ROBOCZA — oferta nie została jeszcze wysłana klientowi.
+    </div>
+  ) : isPreview ? (
     <div className="fixed-banner banner-preview">
       Podgląd wersji roboczej — klient nie widzi tej oferty dopóki nie zostanie wysłana.
     </div>
