@@ -55,13 +55,17 @@ export async function GET(req: NextRequest, { params }: { params: { token: strin
     let bytes: ArrayBuffer | Uint8Array;
     let cacheHit = false;
 
-    const cached = await getCachedPdf(key);
+    // Podgląd (preview) dzieli bucket z produkcją, a renderuje własny kod. Bez
+    // cache na podglądzie: inaczej PDF z kodu PR-a trafiałby do produkcji pod tym
+    // samym kluczem (i odwrotnie — podgląd pokazywał wydruk sprzed zmian).
+    const useCache = process.env.VERCEL_ENV !== 'preview';
+    const cached = useCache ? await getCachedPdf(key) : { exists: false as const };
     if (cached.exists) {
       bytes = cached.bytes;
       cacheHit = true;
     } else {
       // Render przez puppeteer. URL = nasz własny endpoint z print=true + HMAC bypass.
-      const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
+      const baseUrl = renderBaseUrl();
       const { sig, ts } = await signPdfBypass(params.token);
       const printUrl =
         `${baseUrl}/o/${encodeURIComponent(params.token)}` +
@@ -86,7 +90,7 @@ export async function GET(req: NextRequest, { params }: { params: { token: strin
 
       // Zapisz do cache (best-effort — błąd zapisu nie blokuje response).
       try {
-        await putCachedPdf(key, bytes);
+        if (useCache) await putCachedPdf(key, bytes);
       } catch (e) {
         console.error('[pdf] cache put failed:', (e as Error).message);
       }
@@ -123,12 +127,13 @@ export async function GET(req: NextRequest, { params }: { params: { token: strin
 }
 
 /**
- * Adres, pod którym Chromium otwiera stronę do renderu. Na podglądzie (preview)
- * NEXT_PUBLIC_APP_URL wskazuje domenę produkcyjną, a tam trasy `/slajdy` nie ma
- * do czasu wdrożenia na produkcję (ten sam kłopot opisano w panelu w edit/page.tsx),
- * więc na podglądzie renderujemy z adresu samego wdrożenia.
+ * Adres, pod którym Chromium otwiera stronę do renderu (PDF A4 i slajdy). Na
+ * podglądzie (preview) NEXT_PUBLIC_APP_URL wskazuje domenę produkcyjną, więc PDF
+ * powstawał z kodu PRODUKCJI, nie PR-a — zmian w wydruku nie dało się obejrzeć
+ * przed merge'em (BŁĄD 2026-12-08, PR #127). Na podglądzie renderujemy z adresu
+ * samego wdrożenia.
  */
-function slidesBaseUrl(): string {
+function renderBaseUrl(): string {
   if (process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_URL) {
     return `https://${process.env.VERCEL_URL}`;
   }
@@ -141,7 +146,7 @@ async function slidesPdf(req: NextRequest, token: string, offer: OfferRow): Prom
   }
   const { sig, ts } = await signPdfBypass(token);
   const slidesUrl =
-    `${slidesBaseUrl()}/o/${encodeURIComponent(token)}/slajdy` +
+    `${renderBaseUrl()}/o/${encodeURIComponent(token)}/slajdy` +
     `?__pdfBypass=${encodeURIComponent(sig)}&__pdfTs=${ts}`;
 
   let rendered: Awaited<ReturnType<typeof renderSlidesPdf>>;

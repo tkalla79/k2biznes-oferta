@@ -85,3 +85,16 @@ describe('pdfStorageKey', () => {
     expect(pdfStorageKey('K2?#test', 'h')).toBe('K2__test_h.pdf');
   });
 });
+
+describe('PDF_LAYOUT_VERSION', () => {
+  it('wersja układu jest częścią hasha — zmiana stylów druku unieważnia cache', async () => {
+    const { createHash } = await import('node:crypto');
+    const snap = { funding: 1 };
+    const content = { intro: 'x' };
+    const withoutVersion = createHash('sha256')
+      .update(JSON.stringify(canonicalize({ s: snap, c: content })))
+      .digest('hex')
+      .slice(0, 16);
+    expect(pricingSnapshotHash(snap, content)).not.toBe(withoutVersion);
+  });
+});

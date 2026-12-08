@@ -1970,8 +1970,11 @@ main { display: block; }
   .cennik-footer p, .cennik-notes p, .intro-copy > p,
   .reco-basis p, .reco-basis li {
     font-family: var(--sans) !important;
-    text-align: justify;
+    /* Do lewej, nie justowane: przy długich polskich słowach justowanie robiło
+       w wąskich kolumnach PDF widoczne dziury między wyrazami. */
+    text-align: left !important;
   }
+  .exec-fee p, .loan-fee-label span { text-align: left !important; }
 
   /* Sekcja 01 w druku: ta sama miara i odstepy co blok programu. */
   .reco-basis { max-width: none !important; padding: 4px 0 4px 18px !important; }
@@ -1994,7 +1997,7 @@ main { display: block; }
   .hero-client { font-size: 18pt !important; }
   .hero-program { margin-top: 16px !important; }
   .hero-validity { font-size: 10pt !important; margin-top: 14px !important; }
-  .vat-note { font-size: 10.5pt !important; font-family: var(--sans) !important; text-align: center !important; color: var(--ink-2) !important; font-weight: 500 !important; }
+  .vat-note { font-size: 10.5pt !important; font-family: var(--sans) !important; text-align: center !important; color: var(--ink-2) !important; font-weight: 500 !important; margin: 8px 0 0 !important; }
 
   /* STR.2 — WPROWADZENIE (4 punkty) — większe, spójne, wyjustowane */
   .intro-grid { display: block !important; }
@@ -2037,14 +2040,19 @@ main { display: block; }
   .scope-title { font-size: 11pt !important; }
   .scope-body p { font-size: 9.5pt !important; line-height: 1.38 !important; margin: 0 !important; }
 
-  /* STR.7 — ZAŁOŻENIA (Wartości przyjęte) — większa czcionka, 2 kolumny */
-  .calc-readonly { grid-template-columns: 1fr 1fr !important; gap: 14px !important; }
-  .cr-item { padding: 18px 20px !important; }
-  .cr-label { font-size: 11pt !important; }
-  .cr-val { font-size: 20pt !important; }
+  /* STR.7 — ZAŁOŻENIA (Wartości przyjęte), 2 kolumny. Uwaga T. Kalla 2026-12:
+     mniejsza czcionka w kafelkach, żeby sekcja 04 mieściła się na 2 stronach. */
+  .calc { padding: 18px 20px !important; margin-bottom: 18px !important; }
+  .calc-head { margin-bottom: 12px !important; }
+  .calc-head h3 { font-size: 15pt !important; }
+  .calc-readonly { grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+  .cr-item { padding: 10px 14px !important; }
+  .cr-label { font-size: 9pt !important; margin-bottom: 2px !important; }
+  .cr-val { font-size: 15pt !important; }
   /* Uwaga pilotaż 2026-07 (#5C): punktory kafelka w PDF. */
-  .calc-bullets { margin-top: 16px !important; padding-top: 12px !important; }
-  .calc-bullets li > span:last-child { font-size: 11pt !important; line-height: 1.4 !important; }
+  .calc-bullets { margin-top: 12px !important; padding-top: 10px !important; }
+  .calc-bullets li { margin-bottom: 4px !important; }
+  .calc-bullets li > span:last-child { font-size: 9.5pt !important; line-height: 1.4 !important; }
 
   /* STR.8 — WARIANTY poziomo (od nowej strony, po założeniach) */
   .variants { display: grid !important; grid-template-columns: 1fr 1fr 1fr !important; gap: 8px !important; page-break-before: always; page-break-inside: avoid; margin-bottom: 16px !important; }
@@ -2061,14 +2069,18 @@ main { display: block; }
   .v-sched-row { font-size: 8pt !important; }
   .v-selected { font-size: 7.5pt !important; }
   .exec-fee { page-break-inside: avoid; padding: 20px !important; }
-  /* STR.9 — podsumowanie/notatka cennika na OSOBNĄ stronę (poniżej boxu rozliczenia) */
-  .cennik-footer, .cennik-notes { page-break-before: always; page-break-inside: avoid; }
-  .cennik-footer p, .cennik-notes p { font-size: 12pt !important; line-height: 1.7 !important; }
+  /* STR.9 — podsumowanie/notatka cennika: bez dzielenia ramki między strony.
+     Wymuszona nowa strona (dawniej) zostawiała kartkę z jedną ramką, gdy cennik
+     kończył się wysoko (oferta K2/2026/12/002, str. 7). */
+  .cennik-footer, .cennik-notes { page-break-inside: avoid; break-inside: avoid; }
+  .cennik-notes { margin: 10px 0 0 !important; padding: 10px 14px !important; }
+  .cennik-footer p, .cennik-notes p { font-size: 10pt !important; line-height: 1.5 !important; }
 
-  /* STR.10 — DLACZEGO K2 (06) na WŁASNEJ stronie. Uwaga Karolina 2026-07: case
-     study scalony tutaj jako dowód, więc sekcja jest za duża by dzielić stronę
-     z procesem (05). Wewnętrzny podział dozwolony — case spływa niżej jeśli trzeba. */
-  #onas { page-break-before: always !important; page-break-inside: auto; padding-top: 10px !important; }
+  /* STR.10 — DLACZEGO K2 (06) na tej samej stronie co proces (05), uwaga
+     T. Kalla 2026-12 (dawniej osobna strona). Case study, scalony tu jako dowód,
+     jest blokiem niepodzielnym — gdy nie mieści się pod statystykami, przechodzi
+     w całości na następną stronę (STR.11). */
+  #onas { page-break-before: auto !important; break-before: auto !important; page-break-inside: auto; padding-top: 10px !important; }
   #proces .section-head, #onas .section-head { margin-bottom: 10px !important; }
   .process-print { margin-top: 10px !important; }
   .process-print-step { padding-bottom: 10px !important; break-inside: avoid; }
@@ -2088,16 +2100,22 @@ main { display: block; }
 
   /* STR.11 — CASE STUDY (pod-blok „dowód" w sekcji 06) — trzymany razem,
      spływa na osobną stronę jeśli nie mieści się pod statystykami. */
-  #case { page-break-inside: avoid; }
-  .onas-case { margin-top: 22px !important; padding-top: 16px !important; }
-  .onas-case-head { margin-bottom: 10px !important; }
-  .onas-case-head h3 { font-size: 20pt !important; margin: 4px 0 0 !important; }
-  .case-wrap { display: grid !important; grid-template-columns: 1.5fr 1fr !important; gap: 28px !important; align-items: center !important; margin: 0 !important; }
-  .case-story h3 { font-size: 17pt !important; margin-bottom: 12px !important; }
-  .case-story p { font-size: 10.5pt !important; margin-bottom: 10px !important; }
-  .case-tag { margin-bottom: 12px !important; }
-  .case-frame { max-width: 260px !important; aspect-ratio: 4 / 3 !important; }
-  .case-industry-tag { font-size: 11pt !important; }
+  /* Uwaga T. Kalla 2026-12: case study na jednej stronie — szersza kolumna
+     tekstu i mniejsza czcionka (dawniej przycisk „Zobacz pełny opis” spadał na
+     osobną, pustą stronę). */
+  #case { page-break-inside: avoid; break-inside: avoid; }
+  .onas-case { margin-top: 18px !important; padding-top: 12px !important; }
+  .onas-case-head { margin-bottom: 8px !important; }
+  .onas-case-head h3 { font-size: 18pt !important; margin: 4px 0 0 !important; }
+  .onas-case .case-wrap { padding: 18px 20px !important; }
+  .case-wrap { display: grid !important; grid-template-columns: 2.4fr 1fr !important; gap: 20px !important; align-items: center !important; margin: 0 !important; }
+  .case-story h3 { font-size: 13pt !important; line-height: 1.25 !important; margin-bottom: 8px !important; }
+  .case-story p { font-size: 9.5pt !important; line-height: 1.45 !important; margin-bottom: 8px !important; }
+  .case-tag { margin-bottom: 8px !important; }
+  .case-frame { max-width: 180px !important; aspect-ratio: 4 / 3 !important; }
+  .case-industries { margin-top: 6px !important; }
+  .case-industry-tag { font-size: 10pt !important; }
+  .case-link { margin-top: 8px !important; }
 
   /* STR.12 — FAQ (07) wszystkie pytania+odpowiedzi na 1 stronie */
   #faq { page-break-inside: avoid; }
@@ -2126,7 +2144,7 @@ main { display: block; }
 /* Warunki produktu w karcie rekomendowanej (sekcja 02). */
 .loan-terms {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px 24px;
   margin: 18px 0 0;
 }
@@ -2144,6 +2162,31 @@ main { display: block; }
   font-size: 19px;
   color: var(--ink);
   letter-spacing: -.01em;
+}
+/* Warunek opisowy (zdanie, nie liczba) — krój tekstowy zamiast dużego szeryfu. */
+.loan-terms dd.is-long {
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+@media (max-width: 720px) {
+  .loan-terms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+  .loan-terms { gap: 10px 18px !important; }
+  .loan-terms dd { font-size: 14pt !important; }
+  .loan-terms dd.is-long { font-size: 10pt !important; line-height: 1.45 !important; }
+  /* Cennik pożyczki w całości na jednej stronie — trzy wiersze i suma czytane razem.
+     Kompaktowo, żeby cała sekcja 04 (założenia + cennik + uwagi) zmieściła się na
+     jednej stronie A4 (uwaga T. Kalla 2026-12). */
+  .loan-fee { page-break-inside: avoid; break-inside: avoid; }
+  .loan-fee-row { padding: 10px 18px !important; gap: 16px !important; }
+  .loan-fee-label { gap: 2px !important; }
+  .loan-fee-label strong { font-size: 10.5pt !important; }
+  .loan-fee-label span { font-size: 8.5pt !important; line-height: 1.4 !important; }
+  .loan-fee-val { font-size: 16pt !important; }
 }
 
 /* Cennik pożyczki (sekcja 04) — trzy wiersze zamiast kart wariantów. */
