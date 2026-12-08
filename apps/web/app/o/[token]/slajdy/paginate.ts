@@ -121,3 +121,46 @@ export function splitNotes(notes: string, hasExec: boolean): string[] {
   }
   return pages;
 }
+
+/**
+ * Podział listy pozycji (zakres 03, FAQ 07) na slajdy kontynuacji — ten sam algorytm co
+ * splitBullets: najmniejsza liczba slajdów, przy której średnie obciążenie mieści się w
+ * pojemności, a pozycje rozłożone mniej więcej równo. Pozycji nie tniemy w połowie.
+ *
+ * Używane przez slajdy oferty pożyczkowej, gdzie zakres i FAQ są pisane per oferta
+ * (pola Zakres/FAQ, #125) i bywają kilkakrotnie dłuższe niż teksty domyślne dotacji.
+ */
+export type ItemsPage<T> = { items: T[]; offset: number };
+
+export function splitByWeight<T>(items: T[], weight: (item: T) => number, cap: number): ItemsPage<T>[] {
+  const weights = items.map(weight);
+  const total = weights.reduce((a, b) => a + b, 0);
+  const pageCount = Math.max(1, Math.ceil(total / cap));
+  if (pageCount === 1) return [{ items, offset: 0 }];
+  const target = total / pageCount;
+  const pages: ItemsPage<T>[] = [];
+  let current: T[] = [];
+  let w = 0;
+  let offset = 0;
+  items.forEach((item, i) => {
+    current.push(item);
+    w += weights[i];
+    if (i < items.length - 1 && w >= target && pages.length < pageCount - 1) {
+      pages.push({ items: current, offset });
+      offset += current.length;
+      current = [];
+      w = 0;
+    }
+  });
+  if (current.length > 0) pages.push({ items: current, offset });
+  return pages;
+}
+
+/**
+ * Pojemności slajdów pożyczki (waga = znaki tytułu i opisu + narzut pozycji). Wartości
+ * startowe; strojone pomiarem na ofercie K2/2026/12/002 (patrz komentarze przy stałych).
+ */
+export const SCOPE_PAGE_MAX = 2600;
+export const SCOPE_ITEM_OVERHEAD = 160;
+export const FAQ_PAGE_MAX = 3000;
+export const FAQ_ITEM_OVERHEAD = 120;

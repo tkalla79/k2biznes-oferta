@@ -5,9 +5,9 @@
  * PDF (/api/public/offers/[token]/pdf, lib/pdf/render.ts). PDF lokalnie:
  * scripts/render-slides-pdf.mjs.
  *
- * Ograniczenia prototypu:
- * - tylko oferty dotacyjne (offer_kind='grant'); pożyczka i zakres 2 mają
- *   inną treść (staticContent.ts) i dostają komunikat,
+ * Ograniczenia:
+ * - oferty dotacyjne i pożyczkowe (od 2026-12-08, uwaga T. Kalla: PDF pożyczki
+ *   w układzie slajdów); zakres 2 (exec) dostaje komunikat,
  * - 12 slajdów (okładka, 01, 02, 03, 03b, 04, 04b, 04c, 05, 06, 07, 08); slajdy
  *   z tekstem konsultanta (01, 04b, 04c) są tylko wtedy, gdy oferta ma ten tekst,
  * - bez podglądu draftu i bez trackingu zdarzeń (nie ma ViewTracker),
@@ -25,9 +25,32 @@ import { normalizeOfferKind } from '@/lib/offers/kind';
 import { sanitizeRichText, sanitizeProse } from '@/lib/richtext';
 import type { PricingVariant } from '@/lib/pricing';
 import { applyOfferTokens, resolveOfferTokens } from '@/lib/offers/tokens';
-import { PROCESS, FAQ_ITEMS, SCOPE_PREP_INTRO, SCOPE_EXEC_INTRO } from '../staticContent';
+import {
+  PROCESS,
+  FAQ_ITEMS,
+  SCOPE_PREP_INTRO,
+  SCOPE_EXEC_INTRO,
+  LOAN_SCOPE_PREP,
+  LOAN_SCOPE_INTRO,
+  LOAN_PROCESS,
+  LOAN_PRICING_LEAD,
+  LOAN_PRICING_LEAD_CUSTOM_BASIS,
+  loanFaqItems,
+} from '../staticContent';
 import { grantFaq, slideScope } from './prepare';
-import { splitBullets, splitNotes } from './paginate';
+import {
+  splitBullets,
+  splitNotes,
+  splitByWeight,
+  SCOPE_PAGE_MAX,
+  SCOPE_ITEM_OVERHEAD,
+  FAQ_PAGE_MAX,
+  FAQ_ITEM_OVERHEAD,
+} from './paginate';
+import { LoanProductSlide, LoanPricingSlide } from './slides-loan';
+import { resolveLoanSections } from '@/lib/offers/loanSections';
+import { resolveLoanPricing, resolveLoanSfNote, usesDefaultSfBasis } from '@/lib/pricing/loan';
+import { verifyPdfBypass } from '@/lib/pdf-bypass';
 import type { FaqRow } from './prepare';
 import { CoverSlide, ProgramSlide, PricingSlide, ClosingSlide, statusBadge } from './slides';
 import { ScopeSlide, ProcessSlide, FaqSlide } from './slides-info';
@@ -37,7 +60,10 @@ import './slajdy.css';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-type Props = { params: { token: string } };
+type Props = {
+  params: { token: string };
+  searchParams: { __preview?: string; __pdfBypass?: string; __pdfTs?: string };
+};
 
 /**
  * Tytuł trafia do metadanych PDF (pole Title), więc zobaczy go klient w
@@ -55,11 +81,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('pl-PL');
+const fmtPLN = (n: number) =>
+  new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN', maximumFractionDigits: 0 }).format(Math.round(n));
 
-export default async function SlidesPage({ params }: Props) {
-  // Draft i wygasła oferta dają 404, tak jak na stronie klienta. Oferta zaakceptowana
-  // lub odrzucona jest zwracana z isActive=false i dostaje oznaczenie na okładce.
-  const { offer, isActive } = await fetchPublicOffer(params.token).catch((e) => {
+export default async function SlidesPage({ params, searchParams }: Props) {
+  // Draft i wygasła oferta dają 404, tak jak na stronie klienta. Wyjątek: PDF wersji
+  // roboczej z panelu — trasa PDF sprawdza uprawnienia zespołu i wpuszcza Chromium
+  // podpisem HMAC (`__preview=1` + `__pdfBypass`). Oferta zaakceptowana lub odrzucona
+  // jest zwracana z isActive=false i dostaje oznaczenie na okładce.
+  const draftAllowed =
+    searchParams.__preview === '1' &&
+    !!searchParams.__pdfBypass &&
+    !!searchParams.__pdfTs &&
+    (await verifyPdfBypass(params.token, searchParams.__pdfBypass, searchParams.__pdfTs).catch(() => false));
+  const { offer, isActive } = await fetchPublicOffer(params.token, { allowDraft: draftAllowed }).catch((e) => {
     if (e instanceof ApiError && (e.status === 404 || e.status === 410)) notFound();
     throw e;
   });
@@ -85,8 +120,9 @@ export default async function SlidesPage({ params }: Props) {
   ]);
   const dto = toPublicOfferDto(offer, contactRes.data ?? null, null);
 
-  if (normalizeOfferKind(dto.offerKind) !== 'grant') {
-    return <div className="slajdy-note">Prototyp slajdów obsługuje tylko oferty dotacyjne.</div>;
+  const kind = normalizeOfferKind(dto.offerKind);
+  if (kind !== 'grant' && kind !== 'loan') {
+    return <div className="slajdy-note">Slajdy obsługują oferty dotacyjne i pożyczkowe.</div>;
   }
 
   // Podstawienia tokenów raz, na całym `content`, zanim cokolwiek go czyta (jak w page.tsx).
@@ -106,6 +142,143 @@ export default async function SlidesPage({ params }: Props) {
     calcBullets?: unknown;
     notes?: unknown;
   };
+  // Wspólne dla obu typów: teksty konsultanta, staty firmowe, stopka.
+  const recommendationBasisHtml = sanitizeProse(content.recommendationBasis);
+  const calcBullets = Array.isArray(content.calcBullets)
+    ? content.calcBullets.filter((b): b is string => typeof b === 'string' && b.trim() !== '')
+    : [];
+  const notes = typeof content.notes === 'string' ? content.notes.trim() : '';
+  // Staty firmowe z ustawień. Wartości zapasowe (gdy ustawień brak) to aktualne dane firmy: ponad 500 mln zł, ponad 254 projekty.
+  // Zapasowe w page.tsx (475 mln zł, 288) są starsze; w produkcji rządzą ustawienia, więc tam nie wychodzą.
+  const cs = (statsRes.data?.value ?? {}) as { funding?: string; projects?: string; since?: string };
+  const companyStats = {
+    funding: cs.funding || 'ponad 500 mln zł',
+    projects: cs.projects || '254',
+    since: cs.since || 'od 2015',
+  };
+  const footer = `Oferta ${dto.offerNumber} · ${dto.clientName}`;
+  const validUntil = offer.expires_at ? fmtDate(offer.expires_at) : null;
+  const cover = (execIncludedCover: boolean, chipLabel?: string) => (
+    <CoverSlide
+      d={{
+        offerNumber: dto.offerNumber,
+        dateLabel: fmtDate(offer.sent_at ?? offer.created_at),
+        clientName: dto.clientName,
+        programLabel: dto.programLabel,
+        validUntil,
+        execIncluded: execIncludedCover,
+        status: statusBadge(dto.status, isActive),
+        chipLabel,
+      }}
+    />
+  );
+  const bulletSlides = (no: string) =>
+    calcBullets.length > 0 &&
+    splitBullets(calcBullets).map((p, i) => (
+      <BulletsSlide
+        key={`b${i}`}
+        no={i === 0 ? no : `${no} cd.`}
+        footer={footer}
+        bullets={p.bullets}
+        offset={p.offset}
+        cont={i > 0}
+      />
+    ));
+
+  // ---------------------------------------------------------------------------
+  // POŻYCZKA — sekcje 01–08 z treścią pożyczki: warunki produktu (02), zakres,
+  // proces i FAQ nadpisane w ofercie (pola #125) albo domyślne, cennik opłata
+  // wstępna + wynagrodzenie wynikowe. Zakres i FAQ dzielą się na slajdy
+  // kontynuacji, gdy są dłuższe niż jeden slajd (splitByWeight).
+  // ---------------------------------------------------------------------------
+  if (kind === 'loan') {
+    const loanContent = content as {
+      loan?: { sfNote?: unknown; product?: Record<string, unknown> };
+    };
+    const pstr = (v: unknown): string => (typeof v === 'string' ? v : v == null ? '' : String(v));
+    const product = loanContent.loan?.product ?? {};
+    const rawSfNote = loanContent.loan?.sfNote;
+    const sfNote = typeof rawSfNote === 'string' ? rawSfNote : undefined;
+    const pricing = resolveLoanPricing(dto.pricingSnapshot, dto.projectValue);
+    const sfPctLabel = `${(pricing.sfPct * 100).toFixed(2).replace(/\.?0+$/, '')}%`;
+    const sections = resolveLoanSections(content);
+    const terms = [
+      { label: 'Kwota pożyczki', value: fmtPLN(dto.projectValue) },
+      { label: 'Oprocentowanie', value: pstr(product.interestRate) },
+      { label: 'Okres spłaty', value: pstr(product.termMonths) },
+      { label: 'Karencja', value: pstr(product.graceMonths) },
+      { label: 'Prowizja', value: pstr(product.commission) },
+      { label: 'Wkład własny', value: pstr(product.ownContribution) },
+    ].filter((t) => t.value.trim() !== '');
+    const scopeItems = sections.scope.items ?? LOAN_SCOPE_PREP;
+    const scopePages = splitByWeight(scopeItems, (x) => x.t.length + x.d.length + SCOPE_ITEM_OVERHEAD, SCOPE_PAGE_MAX);
+    const loanTabs = [{ no: '01', label: sections.scope.title ?? 'Przygotowanie dokumentacji', tag: 'w cenie oferty' }];
+    // FAQ: wpisane w ofercie → zestaw z panelu dla pożyczki → treść wbudowana (jak na stronie).
+    const panelFaq = ((faqRes.data ?? []) as FaqRow[]).filter((f) => normalizeOfferKind(f.kind) === 'loan');
+    const faqItems =
+      sections.faq ??
+      (panelFaq.length > 0 ? panelFaq.map((f) => ({ q: f.question, a: f.answer })) : loanFaqItems(sfNote));
+    const faqPages = splitByWeight(faqItems, (x) => x.q.length + x.a.length + FAQ_ITEM_OVERHEAD, FAQ_PAGE_MAX);
+
+    return (
+      <main className="slajdy">
+        {cover(false, 'PRODUKT:')}
+        {recommendationBasisHtml && (
+          <IntroSlide no="01" footer={footer} clientName={dto.clientName} html={recommendationBasisHtml} />
+        )}
+        <LoanProductSlide no="02" footer={footer} d={{ productLabel: dto.programLabel, terms }} />
+        {scopePages.map((p, i) => (
+          <ScopeSlide
+            key={`s${i}`}
+            no={i === 0 ? '03' : '03 cd.'}
+            footer={footer}
+            d={{
+              headStart: 'Co dokładnie robimy ',
+              headEm: 'dla Państwa projektu',
+              lead: sections.scope.intro ?? LOAN_SCOPE_INTRO,
+              tabs: loanTabs,
+              active: 0,
+              items: p.items,
+              offset: p.offset,
+            }}
+          />
+        ))}
+        <LoanPricingSlide
+          no="04"
+          footer={footer}
+          d={{
+            lead: usesDefaultSfBasis(sfNote) ? LOAN_PRICING_LEAD : LOAN_PRICING_LEAD_CUSTOM_BASIS,
+            loanAmount: pricing.loanAmount,
+            baseFee: pricing.baseFee,
+            sfAmount: pricing.sfAmount,
+            total: pricing.total,
+            sfNote: resolveLoanSfNote(sfNote, sfPctLabel),
+            basisNote: usesDefaultSfBasis(sfNote)
+              ? 'Wynagrodzenie wynikowe zależy od ostatecznej kwoty przyznanej pożyczki.'
+              : null,
+          }}
+        />
+        {bulletSlides('04b')}
+        {notes &&
+          splitNotes(notes, false).map((part, i) => (
+            <NotesSlide
+              key={`n${i}`}
+              no={i === 0 ? '04c' : '04c cd.'}
+              footer={footer}
+              d={{ exec: null, notes: part }}
+              cont={i > 0}
+            />
+          ))}
+        <ProcessSlide no="05" footer={footer} steps={sections.process ?? LOAN_PROCESS} />
+        <AboutSlide no="06" footer={footer} stats={companyStats} />
+        {faqPages.map((p, i) => (
+          <FaqSlide key={`f${i}`} no={i === 0 ? '07' : '07 cd.'} footer={footer} items={p.items} cont={i > 0} />
+        ))}
+        <ClosingSlide no="08" footer={footer} d={{ contact: dto.contactPerson, validUntil }} />
+      </main>
+    );
+  }
+
   const reco = (Array.isArray(content.altPrograms) ? content.altPrograms : []).find((p) => p.recommended) ?? null;
   // Zakres prac i opłata wykonawcza z wariantu zadeklarowanego przy programie, jak w page.tsx
   // (program Kultura nie ma kafelka opłaty wykonawczej).
@@ -134,12 +307,6 @@ export default async function SlidesPage({ params }: Props) {
       : []),
   ];
   const faq = grantFaq((faqRes.data ?? []) as FaqRow[], FAQ_ITEMS);
-  // Teksty konsultanta: `content` to jsonb bez gwarancji typów, więc normalizujemy jak page.tsx.
-  const recommendationBasisHtml = sanitizeProse(content.recommendationBasis);
-  const calcBullets = Array.isArray(content.calcBullets)
-    ? content.calcBullets.filter((b): b is string => typeof b === 'string' && b.trim() !== '')
-    : [];
-  const notes = typeof content.notes === 'string' ? content.notes.trim() : '';
   const selected = variants.find((v) => v.id === dto.selectedVariant) ?? variants[0] ?? null;
   const notesData = {
     exec: resolveNotesExec({
@@ -151,30 +318,10 @@ export default async function SlidesPage({ params }: Props) {
     }),
     notes,
   };
-  // Staty firmowe z ustawień. Wartości zapasowe (gdy ustawień brak) to aktualne dane firmy: ponad 500 mln zł, ponad 254 projekty.
-  // Zapasowe w page.tsx (475 mln zł, 288) są starsze; w produkcji rządzą ustawienia, więc tam nie wychodzą.
-  const cs = (statsRes.data?.value ?? {}) as { funding?: string; projects?: string; since?: string };
-  const companyStats = {
-    funding: cs.funding || 'ponad 500 mln zł',
-    projects: cs.projects || '254',
-    since: cs.since || 'od 2015',
-  };
-  const footer = `Oferta ${dto.offerNumber} · ${dto.clientName}`;
-  const validUntil = offer.expires_at ? fmtDate(offer.expires_at) : null;
 
   return (
     <main className="slajdy">
-      <CoverSlide
-        d={{
-          offerNumber: dto.offerNumber,
-          dateLabel: fmtDate(offer.sent_at ?? offer.created_at),
-          clientName: dto.clientName,
-          programLabel: dto.programLabel,
-          validUntil,
-          execIncluded,
-          status: statusBadge(dto.status, isActive),
-        }}
-      />
+      {cover(execIncluded)}
       {recommendationBasisHtml && (
         <IntroSlide no="01" footer={footer} clientName={dto.clientName} html={recommendationBasisHtml} />
       )}
@@ -227,17 +374,7 @@ export default async function SlidesPage({ params }: Props) {
             : null,
         }}
       />
-      {calcBullets.length > 0 &&
-        splitBullets(calcBullets).map((p, i) => (
-          <BulletsSlide
-            key={i}
-            no={i === 0 ? '04b' : '04b cd.'}
-            footer={footer}
-            bullets={p.bullets}
-            offset={p.offset}
-            cont={i > 0}
-          />
-        ))}
+      {bulletSlides('04b')}
       {(notesData.exec || notesData.notes) &&
         splitNotes(notesData.notes, notesData.exec !== null).map((part, i) => (
           <NotesSlide

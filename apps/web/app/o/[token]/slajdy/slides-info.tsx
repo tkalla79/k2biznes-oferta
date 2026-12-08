@@ -15,6 +15,8 @@ export type ScopeData = {
   tabs: Array<{ no: string; label: string; tag: string }>;
   active: number;
   items: TextItem[];
+  /** Ile pozycji było na wcześniejszych slajdach (slajd kontynuacji: numeracja idzie dalej). */
+  offset?: number;
 };
 
 /**
@@ -24,6 +26,7 @@ export type ScopeData = {
  */
 export function ScopeSlide({ no, footer, d }: Footer & { d: ScopeData }) {
   const half = Math.ceil(d.items.length / 2);
+  const offset = d.offset ?? 0;
   const cols = [d.items.slice(0, half), d.items.slice(half)];
   return (
     <Slide no={no} footerLabel={footer}>
@@ -51,7 +54,7 @@ export function ScopeSlide({ no, footer, d }: Footer & { d: ScopeData }) {
             <div key={c} className="sl-scope-col">
               {col.map((s, i) => (
                 <div key={i} className="sl-step">
-                  <span className="sl-step-no">{String(c * half + i + 1).padStart(2, '0')}</span>
+                  <span className="sl-step-no">{String(offset + c * half + i + 1).padStart(2, '0')}</span>
                   <div>
                     <div className="sl-step-t">{s.t}</div>
                     <p className="sl-step-d">{s.d}</p>
@@ -66,9 +69,17 @@ export function ScopeSlide({ no, footer, d }: Footer & { d: ScopeData }) {
   );
 }
 
+/**
+ * Próg łącznej długości opisów kroków, od którego proces dostaje mniejszą czcionkę.
+ * Domyślne kroki (ok. 450 znaków) mieszczą się swobodnie; proces pisany per oferta
+ * (pożyczka, pole Proces) bywa dwa razy dłuższy.
+ */
+export const PROCESS_COMPACT_FROM = 650;
+
 /** Slajd procesu: wszystkie kroki naraz z opisami (w PDF strony też są rozwinięte). */
 export function ProcessSlide({ no, footer, steps }: Footer & { steps: TextItem[] }) {
   const edge = `${50 / Math.max(steps.length, 1)}%`;
+  const compact = steps.reduce((n, s) => n + s.d.length, 0) >= PROCESS_COMPACT_FROM;
   return (
     <Slide no={no} footerLabel={footer}>
       <SlideHead kicker="05 · SCHEMAT PROCESU" big>
@@ -77,7 +88,7 @@ export function ProcessSlide({ no, footer, steps }: Footer & { steps: TextItem[]
       <p className="sl-lead sl-lead--wide">
         {PROCESS_LEAD}
       </p>
-      <div className="sl-process">
+      <div className={compact ? 'sl-process sl-process--compact' : 'sl-process'}>
         <div className="sl-rail" style={{ left: edge, right: edge }} />
         <ol style={{ gridTemplateColumns: `repeat(${Math.max(steps.length, 1)}, minmax(0, 1fr))` }}>
           {steps.map((s, i) => (
@@ -94,12 +105,17 @@ export function ProcessSlide({ no, footer, steps }: Footer & { steps: TextItem[]
   );
 }
 
-/** Slajd FAQ: wszystkie odpowiedzi rozwinięte, pytania w dwóch kolumnach. */
-export function FaqSlide({ no, footer, items }: Footer & { items: Array<{ q: string; a: string }> }) {
+/** Slajd FAQ: wszystkie odpowiedzi rozwinięte, pytania w dwóch kolumnach. `cont` = slajd kontynuacji. */
+export function FaqSlide({
+  no,
+  footer,
+  items,
+  cont = false,
+}: Footer & { items: Array<{ q: string; a: string }>; cont?: boolean }) {
   const half = Math.ceil(items.length / 2);
   return (
     <Slide no={no} footerLabel={footer}>
-      <SlideHead kicker="07 · FAQ">
+      <SlideHead kicker={cont ? '07 · FAQ (CIĄG DALSZY)' : '07 · FAQ'}>
         Najczęstsze <em>pytania</em>
       </SlideHead>
       <div className="sl-faq">
