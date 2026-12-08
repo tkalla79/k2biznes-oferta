@@ -18,7 +18,7 @@
  * kończy się błędem 422, bez wysyłania PDF (patrz `lib/pdf/slides-check.ts`).
  */
 import { NextResponse, type NextRequest } from 'next/server';
-import { handleError, ApiError } from '@/lib/api/error';
+import { handleError, ApiError, Errors } from '@/lib/api/error';
 import { fetchPublicOffer } from '@/lib/offers/public';
 import { pricingSnapshotHash, pdfStorageKey } from '@/lib/pdf/hash';
 import { getCachedPdf, putCachedPdf } from '@/lib/pdf/storage';
@@ -29,21 +29,40 @@ import type { OfferRow } from '@/lib/offers/mapper';
 import { signPdfBypass } from '@/lib/pdf-bypass';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { hashIp, getClientIp } from '@/lib/ip-hash';
-import { isTeamViewer } from '@/lib/auth/session';
+import { isTeamViewer, requireSession } from '@/lib/auth/session';
 import type { Json } from '@k2/database/types';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-// H9 audit: maxDuration honorowane TYLKO na Vercel Pro. Na obecnym Hobby plan
-// hard limit = 10s → render puppeteer (~17s) ZAWSZE timeoutuje (prod: 503).
-// PDF jest dlatego known limitation: NIE linkowany w UI klienta (page.tsx),
-// endpoint zwraca graceful 503. Wartość 30 zostaje na wypadek upgrade Pro.
-// Patrz docs/PLANY_ROZWOJU.md "PDF generation wymaga Vercel Pro".
+// H9 audit (2026-04): na planie Hobby limit 10 s ucinał render (~17 s) → 503.
+// Stan 2026-12: render na produkcji kończy się poprawnie (pierwszy render ok.
+// 13 s, potem cache), więc limit 30 s jest honorowany. PDF jest linkowany w
+// panelu („Pobierz PDF”); w UI klienta nadal nie (decyzja produktowa).
 export const maxDuration = 30;
+
+/**
+ * PDF wersji roboczej — tylko dla zespołu (admin+, autor albo przypisany
+ * konsultant), tak samo jak podgląd draftu na stronie oferty. Klient nigdy nie
+ * dostaje draftu: bez `?draft=1` i bez sesji fetchPublicOffer zwraca 404.
+ */
+async function canDownloadDraft(offer: OfferRow): Promise<boolean> {
+  try {
+    const session = await requireSession();
+    if (session.role === 'admin' || session.role === 'super_admin') return true;
+    return offer.created_by === session.userId || offer.assigned_consultant_id === session.userId;
+  } catch {
+    return false;
+  }
+}
 
 export async function GET(req: NextRequest, { params }: { params: { token: string } }) {
   try {
-    const { offer } = await fetchPublicOffer(params.token);
+    const wantsDraft = req.nextUrl.searchParams.get('draft') === '1';
+    const { offer } = await fetchPublicOffer(params.token, { allowDraft: wantsDraft });
+    const isDraft = offer.status === 'draft';
+    if (isDraft && !(await canDownloadDraft(offer))) {
+      throw Errors.offerNotFound('Oferta jeszcze nie została wysłana.');
+    }
 
     if (req.nextUrl.searchParams.get('format') === 'slides') {
       return await slidesPdf(req, params.token, offer);
@@ -58,7 +77,8 @@ export async function GET(req: NextRequest, { params }: { params: { token: strin
     // Podgląd (preview) dzieli bucket z produkcją, a renderuje własny kod. Bez
     // cache na podglądzie: inaczej PDF z kodu PR-a trafiałby do produkcji pod tym
     // samym kluczem (i odwrotnie — podgląd pokazywał wydruk sprzed zmian).
-    const useCache = process.env.VERCEL_ENV !== 'preview';
+    // Draft też bez cache: zmienia się co chwilę, a każda wersja zostawiałaby plik.
+    const useCache = process.env.VERCEL_ENV !== 'preview' && !isDraft;
     const cached = useCache ? await getCachedPdf(key) : { exists: false as const };
     if (cached.exists) {
       bytes = cached.bytes;
@@ -69,7 +89,8 @@ export async function GET(req: NextRequest, { params }: { params: { token: strin
       const { sig, ts } = await signPdfBypass(params.token);
       const printUrl =
         `${baseUrl}/o/${encodeURIComponent(params.token)}` +
-        `?print=true&__pdfBypass=${encodeURIComponent(sig)}&__pdfTs=${ts}`;
+        `?print=true&__pdfBypass=${encodeURIComponent(sig)}&__pdfTs=${ts}` +
+        (isDraft ? '&__preview=1' : '');
 
       try {
         bytes = await renderOfferPdf({ url: printUrl });
@@ -143,6 +164,10 @@ function renderBaseUrl(): string {
 async function slidesPdf(req: NextRequest, token: string, offer: OfferRow): Promise<NextResponse> {
   if (normalizeOfferKind(offer.offer_kind) !== 'grant') {
     throw new ApiError('PDF_SLIDES_UNSUPPORTED', 'PDF slajdów jest dostępny tylko dla ofert dotacyjnych.', 422);
+  }
+  // Trasa /slajdy nie ma podglądu wersji roboczej.
+  if (offer.status === 'draft') {
+    throw new ApiError('PDF_SLIDES_DRAFT', 'PDF slajdów jest dostępny po wysłaniu oferty. Dla wersji roboczej pobierz zwykły PDF.', 422);
   }
   const { sig, ts } = await signPdfBypass(token);
   const slidesUrl =

@@ -12,6 +12,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { toOfferDto } from '@/lib/offers/mapper';
 import OfferForm from '../../OfferForm';
 import OfferActions from '../../OfferActions';
+import PdfDownloadButton from '../../PdfDownloadButton';
 import { normalizeOfferKind } from '@/lib/offers/kind';
 import { resolveAcceptedBreakdown } from '@/lib/pricing/accepted';
 
@@ -141,18 +142,25 @@ export default async function EditOfferPage({ params }: { params: { id: string }
           >
             {offer.status === 'draft' ? 'Podgląd (draft) ↗' : 'Podgląd klienta ↗'}
           </a>
+          {/* PDF A4 — każdy typ i status, także wersja robocza (sprawdzenie wyglądu
+              przed zatwierdzeniem; PDF draftu ma adnotację „WERSJA ROBOCZA”). */}
+          <PdfDownloadButton
+            token={offer.client_token}
+            offerNumber={offer.offer_number}
+            draft={offer.status === 'draft'}
+            label="Pobierz PDF"
+          />
           {/* PDF slajdów 16:9: tylko oferty dotacyjne, i dopiero po wysłaniu (trasa slajdów
-              nie ma podglądu wersji roboczej). Link względny z tego samego powodu co wyżej.
-              Gdy treść nie mieści się na slajdzie, endpoint zwraca błąd 422 zamiast PDF. */}
+              nie ma podglądu wersji roboczej). Gdy treść nie mieści się na slajdzie,
+              endpoint zwraca błąd 422 — przycisk pokazuje go zamiast surowego JSON. */}
           {offer.status !== 'draft' && normalizeOfferKind(offer.offer_kind) === 'grant' && (
-            <a
-              href={`/api/public/offers/${offer.client_token}/pdf?format=slides&src=panel`}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={linkPreview}
-            >
-              Pobierz PDF (slajdy) ↗
-            </a>
+            <PdfDownloadButton
+              token={offer.client_token}
+              offerNumber={offer.offer_number}
+              format="slides"
+              draft={false}
+              label="Pobierz PDF (slajdy)"
+            />
           )}
           <Link href="/admin/offers" style={linkBack}>
             ← Lista
