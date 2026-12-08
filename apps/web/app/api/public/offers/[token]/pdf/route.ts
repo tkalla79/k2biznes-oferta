@@ -11,7 +11,7 @@
  * Event `pdf_downloaded` logujemy zawsze (cache hit/miss) — analytics ile razy
  * klient pobierał PDF.
  *
- * `?format=slides` (tylko oferty dotacyjne): PDF 16:9 z trasy `/o/[token]/slajdy`,
+ * `?format=slides` (oferty dotacyjne i pożyczkowe): PDF 16:9 z trasy `/o/[token]/slajdy`,
  * jedna strona na slajd. Bez cache w buckecie: slajdy zależą od ustawień, FAQ,
  * kontaktu i nadpisań cennika, których klucz powyżej nie obejmuje, a nieaktualny
  * dokument handlowy jest niedopuszczalny. Treść niemieszcząca się na slajdzie
@@ -162,17 +162,22 @@ function renderBaseUrl(): string {
 }
 
 async function slidesPdf(req: NextRequest, token: string, offer: OfferRow): Promise<NextResponse> {
-  if (normalizeOfferKind(offer.offer_kind) !== 'grant') {
-    throw new ApiError('PDF_SLIDES_UNSUPPORTED', 'PDF slajdów jest dostępny tylko dla ofert dotacyjnych.', 422);
+  // Slajdy: dotacja i (od 2026-12-08) pożyczka. Zakres 2 nie ma szablonu slajdów.
+  const kind = normalizeOfferKind(offer.offer_kind);
+  if (kind !== 'grant' && kind !== 'loan') {
+    throw new ApiError(
+      'PDF_SLIDES_UNSUPPORTED',
+      'PDF slajdów jest dostępny dla ofert dotacyjnych i pożyczkowych.',
+      422,
+    );
   }
-  // Trasa /slajdy nie ma podglądu wersji roboczej.
-  if (offer.status === 'draft') {
-    throw new ApiError('PDF_SLIDES_DRAFT', 'PDF slajdów jest dostępny po wysłaniu oferty. Dla wersji roboczej pobierz zwykły PDF.', 422);
-  }
+  // Wersja robocza: uprawnienia zespołu sprawdził już GET (canDownloadDraft), trasa
+  // slajdów wpuszcza draft tylko z `__preview=1` i ważnym podpisem HMAC.
   const { sig, ts } = await signPdfBypass(token);
   const slidesUrl =
     `${renderBaseUrl()}/o/${encodeURIComponent(token)}/slajdy` +
-    `?__pdfBypass=${encodeURIComponent(sig)}&__pdfTs=${ts}`;
+    `?__pdfBypass=${encodeURIComponent(sig)}&__pdfTs=${ts}` +
+    (offer.status === 'draft' ? '&__preview=1' : '');
 
   let rendered: Awaited<ReturnType<typeof renderSlidesPdf>>;
   try {

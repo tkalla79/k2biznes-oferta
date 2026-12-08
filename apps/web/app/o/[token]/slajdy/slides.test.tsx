@@ -5,6 +5,7 @@ import type { PricingVariant } from '@/lib/pricing';
 import { CoverSlide, ProgramSlide, PricingSlide, ClosingSlide, statusBadge } from './slides';
 import { ScopeSlide, ProcessSlide, FaqSlide } from './slides-info';
 import { IntroSlide, BulletsSlide, NotesSlide, AboutSlide, resolveNotesExec, bulletsSize, sizeFor } from './slides-text';
+import { LoanProductSlide, LoanPricingSlide } from './slides-loan';
 
 // Dane przykładowe oferty dotacyjnej (wartość projektu 1 000 000 zł, 50%). Klient i numer oferty są fikcyjne.
 const variants: PricingVariant[] = [
@@ -235,5 +236,51 @@ describe('slajdy z tekstem konsultanta i ustawieniami firmowymi', () => {
       expect(out).toContain(t);
     }
     expect(out).not.toContain('ponad 500');
+  });
+
+  it('pożyczka 02: krótki warunek szeryfem, opisowy krojem tekstowym', () => {
+    const out = html(
+      <LoanProductSlide
+        no="02"
+        footer="x"
+        d={{
+          productLabel: 'Pożyczka na inwestycje w MŚP 2026',
+          terms: [
+            { label: 'Kwota pożyczki', value: '400 000 zł' },
+            { label: 'Oprocentowanie', value: '2% w skali roku, stałe (warunki korzystniejsze niż rynkowe)' },
+          ],
+        }}
+      />,
+    );
+    expect(out).toContain('<dd class="sl-term-short">400 000 zł</dd>');
+    expect(out).toContain('class="sl-term-long"');
+    expect(out).toContain('Finansowanie zwrotne');
+    expect(out).toContain('KWOTA POŻYCZKI');
+  });
+
+  it('pożyczka 04: opłata wstępna, wynagrodzenie wynikowe, razem; opis podstawy tylko gdy podany', () => {
+    const d = { lead: 'Lead', loanAmount: 400_000, baseFee: 3000, sfAmount: 6000, total: 9000, sfNote: '', basisNote: null };
+    const out = html(<LoanPricingSlide no="04" footer="x" d={d} />);
+    for (const t of ['Opłata wstępna', 'Wynagrodzenie wynikowe', 'Razem (szacunkowo)', '3 000 zł', '6 000 zł', '9 000 zł', 'przy pożyczce 400 000 zł']) {
+      expect(out).toContain(t);
+    }
+    expect(out).not.toContain('zależy od ostatecznej kwoty');
+    const withBasis = html(
+      <LoanPricingSlide no="04" footer="x" d={{ ...d, sfNote: '1,5% wartości przyznanej pożyczki', basisNote: 'Wynagrodzenie wynikowe zależy od ostatecznej kwoty przyznanej pożyczki.' }} />,
+    );
+    expect(withBasis).toContain('1,5% wartości przyznanej pożyczki');
+    expect(withBasis).toContain('zależy od ostatecznej kwoty');
+  });
+
+  it('03 kontynuacja: numeracja pozycji idzie dalej; 07 kontynuacja ma dopisek w nagłówku', () => {
+    const scope = html(
+      <ScopeSlide
+        no="03 cd."
+        footer="x"
+        d={{ headStart: 'a', headEm: 'b', lead: 'c', tabs: [{ no: '01', label: 'L', tag: 't' }], active: 0, items: [{ t: 'T', d: 'D' }], offset: 6 }}
+      />,
+    );
+    expect(scope).toContain('>07<');
+    expect(html(<FaqSlide no="07 cd." footer="x" items={[{ q: 'Q', a: 'A' }]} cont />)).toContain('CIĄG DALSZY');
   });
 });

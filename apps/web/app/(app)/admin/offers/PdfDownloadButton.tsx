@@ -19,14 +19,17 @@ export default function PdfDownloadButton({
   format,
   draft,
   label,
+  suffix,
 }: {
   token: string;
   offerNumber: string;
-  /** `slides` = PDF 16:9 (tylko dotacja, po wysłaniu). */
+  /** `slides` = PDF 16:9 (dotacja i pożyczka; zakres 2 nie ma slajdów). */
   format?: 'slides';
   /** Wersja robocza — endpoint wymaga wtedy `draft=1` i sesji zespołu. */
   draft: boolean;
   label: string;
+  /** Końcówka nazwy pliku; domyślnie `_slajdy` dla slajdów (pożyczka: slajdy są głównym PDF, więc ''). */
+  suffix?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +55,7 @@ export default function PdfDownloadButton({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${offerNumber.replace(/[/\\?#]/g, '_')}${format === 'slides' ? '_slajdy' : ''}.pdf`;
+      a.download = `${offerNumber.replace(/[/\\?#]/g, '_')}${suffix ?? (format === 'slides' ? '_slajdy' : '')}.pdf`;
       document.body.appendChild(a);
       a.click();
       a.remove();

@@ -217,6 +217,31 @@
 .sl-stat-num { font-family: var(--serif, 'Fraunces', Georgia, serif); font-size: 52px; line-height: 1.05; color: var(--red, #d91e18); }
 .sl .sl-stat-lbl { margin-top: 8px; font-size: 15px; line-height: 1.4; }
 
+/* 05: proces z długimi opisami kroków (pożyczka, pole Proces) — patrz PROCESS_COMPACT_FROM */
+.sl-process--compact { margin-top: 40px; }
+.sl-process--compact h3 { font-size: 17px; }
+.sl .sl-process--compact li p { font-size: 12.5px; line-height: 1.45; }
+
+/* Pożyczka 02: produkt i warunki finansowania */
+.sl-loan-card { margin-top: 24px; padding: 26px 32px; }
+.sl-loan-terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 32px; margin: 0; }
+.sl-loan-terms > div { min-width: 0; }
+.sl-loan-terms dd { margin: 6px 0 0; }
+.sl-term-short { font-family: var(--serif, 'Fraunces', Georgia, serif); font-size: 26px; line-height: 1.2; color: var(--navy, #2a324b); }
+.sl-term-long { font-size: 14px; line-height: 1.5; color: #3a4254; }
+
+/* Pożyczka 04: cennik — trzy wiersze zamiast kart wariantów */
+.sl-loan-fee { display: flex; flex-direction: column; border: 1px solid #e4e6ec; border-radius: 20px; overflow: hidden; background: #fff; }
+.sl-loan-row { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; padding: 22px 28px; border-bottom: 1px solid #e4e6ec; }
+.sl-loan-row:last-child { border-bottom: none; }
+.sl-loan-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sl-loan-row strong { font-size: 17px; font-weight: 600; color: var(--navy, #2a324b); }
+.sl-loan-row span { font-size: 13.5px; line-height: 1.45; color: #5b6477; }
+.sl-loan-row b { flex: none; font-family: var(--serif, 'Fraunces', Georgia, serif); font-size: 32px; font-weight: 400; color: var(--navy, #2a324b); white-space: nowrap; }
+.sl-loan-total { background: var(--navy, #2a324b); }
+.sl-loan-total strong, .sl-loan-total b { color: #fff; }
+.sl-loan-total span { color: #c5cadb; }
+
 @media print {
   /* CookieConsent dopisuje body inline padding-bottom: 96px, gdy baner jest
      widoczny. Styles.css chowa sam baner w druku, ale padding zostaje, a przy

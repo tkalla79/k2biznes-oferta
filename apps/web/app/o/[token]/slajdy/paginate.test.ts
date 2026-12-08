@@ -6,6 +6,9 @@ import {
   NOTES_PARAGRAPH_COST,
   splitBullets,
   splitNotes,
+  splitByWeight,
+  FAQ_PAGE_MAX,
+  FAQ_ITEM_OVERHEAD,
 } from './paginate';
 
 const b = (n: number) => 'x'.repeat(n);
@@ -132,5 +135,32 @@ describe('splitNotes', () => {
 
   it('normalizuje wiele pustych linii między akapitami', () => {
     expect(splitNotes('A\n\n\n\nB', true)).toEqual(['A\n\nB']);
+  });
+});
+
+describe('splitByWeight (zakres i FAQ pożyczki)', () => {
+  const w = (n: number) => n;
+
+  it('mieści się w pojemności → jeden slajd, bez zmian', () => {
+    expect(splitByWeight([100, 200, 300], w, 1000)).toEqual([{ items: [100, 200, 300], offset: 0 }]);
+  });
+
+  it('dłuższa lista → kilka slajdów, kolejność i komplet pozycji zachowane, offset idzie dalej', () => {
+    const items = [500, 500, 500, 500, 500, 500];
+    const pages = splitByWeight(items, w, 1200);
+    expect(pages.length).toBe(3);
+    expect(pages.flatMap((p) => p.items)).toEqual(items);
+    expect(pages.map((p) => p.offset)).toEqual([0, 2, 4]);
+  });
+
+  it('FAQ oferty K2/2026/12/002 (9 pytań, ok. 3900 znaków) dzieli się na dwa slajdy', () => {
+    const answers = [110, 357, 317, 480, 689, 392, 234, 112, 109];
+    const faq = answers.map((a) => ({ q: 'x'.repeat(45), a: 'y'.repeat(a) }));
+    const pages = splitByWeight(faq, (f) => f.q.length + f.a.length + FAQ_ITEM_OVERHEAD, FAQ_PAGE_MAX);
+    expect(pages.length).toBe(2);
+  });
+
+  it('pusta lista → jeden pusty slajd', () => {
+    expect(splitByWeight([], w, 100)).toEqual([{ items: [], offset: 0 }]);
   });
 });

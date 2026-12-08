@@ -39,6 +39,8 @@ export type CoverData = {
   execIncluded: boolean;
   /** Status końcowy oferty (zaakceptowana, odrzucona, wygasła); null lub brak = oferta aktywna. */
   status?: OfferStatusBadge | null;
+  /** Etykieta chipu z nazwą programu; pożyczka ma „PRODUKT:” (jak na stronie oferty). */
+  chipLabel?: string;
 };
 
 export function CoverSlide({ d }: { d: CoverData }) {
@@ -85,7 +87,7 @@ export function CoverSlide({ d }: { d: CoverData }) {
         </div>
         <div className="sl-chips">
           <div className="sl-chip">
-            <span>PROGRAM:</span>
+            <span>{d.chipLabel ?? 'PROGRAM:'}</span>
             <strong>{d.programLabel}</strong>
           </div>
           {d.validUntil && (

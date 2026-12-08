@@ -142,25 +142,47 @@ export default async function EditOfferPage({ params }: { params: { id: string }
           >
             {offer.status === 'draft' ? 'Podgląd (draft) ↗' : 'Podgląd klienta ↗'}
           </a>
-          {/* PDF A4 — każdy typ i status, także wersja robocza (sprawdzenie wyglądu
-              przed zatwierdzeniem; PDF draftu ma adnotację „WERSJA ROBOCZA”). */}
-          <PdfDownloadButton
-            token={offer.client_token}
-            offerNumber={offer.offer_number}
-            draft={offer.status === 'draft'}
-            label="Pobierz PDF"
-          />
-          {/* PDF slajdów 16:9: tylko oferty dotacyjne, i dopiero po wysłaniu (trasa slajdów
-              nie ma podglądu wersji roboczej). Gdy treść nie mieści się na slajdzie,
-              endpoint zwraca błąd 422 — przycisk pokazuje go zamiast surowego JSON. */}
-          {offer.status !== 'draft' && normalizeOfferKind(offer.offer_kind) === 'grant' && (
-            <PdfDownloadButton
-              token={offer.client_token}
-              offerNumber={offer.offer_number}
-              format="slides"
-              draft={false}
-              label="Pobierz PDF (slajdy)"
-            />
+          {/* PDF: wszystkie statusy, także wersja robocza (dla zespołu).
+              Pożyczka — domyślnie slajdy 16:9 (uwaga T. Kalla 2026-12-08), A4 jako
+              drugi przycisk. Dotacja — A4 i slajdy jak dotąd. Zakres 2 — tylko A4.
+              Gdy treść nie mieści się na slajdzie, endpoint zwraca 422 — przycisk
+              pokazuje komunikat zamiast surowego JSON. */}
+          {normalizeOfferKind(offer.offer_kind) === 'loan' ? (
+            <>
+              <PdfDownloadButton
+                token={offer.client_token}
+                offerNumber={offer.offer_number}
+                format="slides"
+                draft={offer.status === 'draft'}
+                label="Pobierz PDF"
+                suffix=""
+              />
+              <PdfDownloadButton
+                token={offer.client_token}
+                offerNumber={offer.offer_number}
+                draft={offer.status === 'draft'}
+                label="PDF A4"
+                suffix="_A4"
+              />
+            </>
+          ) : (
+            <>
+              <PdfDownloadButton
+                token={offer.client_token}
+                offerNumber={offer.offer_number}
+                draft={offer.status === 'draft'}
+                label="Pobierz PDF"
+              />
+              {normalizeOfferKind(offer.offer_kind) === 'grant' && (
+                <PdfDownloadButton
+                  token={offer.client_token}
+                  offerNumber={offer.offer_number}
+                  format="slides"
+                  draft={offer.status === 'draft'}
+                  label="Pobierz PDF (slajdy)"
+                />
+              )}
+            </>
           )}
           <Link href="/admin/offers" style={linkBack}>
             ← Lista
