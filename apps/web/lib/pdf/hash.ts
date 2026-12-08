@@ -39,9 +39,10 @@ export function canonicalize(value: unknown): unknown {
  * unieważnia stary cache: następne pobranie renderuje PDF od nowa.
  *
  * Historia: 1 — do 2026-12-08 (bez wersji w kluczu); 2 — czytelny wydruk
- * pożyczki, sekcja 06 z procesem, case study na 1 stronie, teksty z redakcji.
+ * pożyczki, sekcja 06 z procesem, case study na 1 stronie, teksty z redakcji;
+ * 3 — to samo, ale odrzuca wpisy v2 zapisane z podglądu PR-a starym układem.
  */
-export const PDF_LAYOUT_VERSION = 2;
+export const PDF_LAYOUT_VERSION = 3;
 
 export function pricingSnapshotHash(snapshot: unknown, content: unknown): string {
   const canonical = canonicalize({ s: snapshot, c: content, v: PDF_LAYOUT_VERSION });
