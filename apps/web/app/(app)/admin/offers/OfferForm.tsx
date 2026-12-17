@@ -533,6 +533,11 @@ export default function OfferForm({
   const [form, setForm] = useState<FormState>(
     mode === 'edit' ? initialFromOffer(offer) : blankInitial(),
   );
+  // Data ważności z chwili otwarcia formularza. Wysyłamy ją tylko, gdy ktoś ją
+  // zmienił: serwer odrzuca datę z przeszłości, więc oferta z przeterminowaną
+  // ważnością nie dawała się zapisać w ogóle — nawet przy dodaniu naboru
+  // (zgłoszenie M. Półtoraka 2026-12-17).
+  const [initialExpiresAt] = useState(form.expiresAt);
   const [pricing, setPricing] = useState<SimulatorResult | null>(null);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -978,7 +983,7 @@ export default function OfferForm({
       clientName: form.clientName.trim(),
       // Ważność: tylko edit (create nie przyjmuje). Koniec dnia lokalnie → ISO;
       // walidacja backendu wymaga min +1h / max +365 dni. null = bezterminowo.
-      ...(mode === 'edit'
+      ...(mode === 'edit' && form.expiresAt !== initialExpiresAt
         ? {
             expiresAt: form.expiresAt
               ? new Date(`${form.expiresAt}T23:59:00`).toISOString()
@@ -1306,9 +1311,13 @@ export default function OfferForm({
             przyjmuje expiresAt, stąd pole dopiero w edycji. */}
         {mode === 'edit' && (
           <Field label="Ważność oferty (do kiedy) — puste = bezterminowo, bez badge na ofercie">
+            {/* Zakres jak walidacja serwera (dziś … za rok), żeby kalendarz nie
+                proponował dat, których zapis i tak się nie uda. */}
             <input
               type="date"
               value={form.expiresAt}
+              min={new Date().toLocaleDateString('sv-SE')}
+              max={new Date(Date.now() + 364 * 24 * 60 * 60 * 1000).toLocaleDateString('sv-SE')}
               onChange={(e) => update('expiresAt', e.target.value)}
               style={input}
             />

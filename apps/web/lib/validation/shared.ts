@@ -31,7 +31,10 @@ export const expiresAtSchema = z
       const maxMs = Date.now() + 365 * 24 * 60 * 60 * 1000; // +365d
       return t >= minMs && t <= maxMs;
     },
-    { message: 'expiresAt musi byc w przyszlosci (min. 1h, max 365 dni od teraz)' },
+    {
+      message:
+        'Data ważności oferty musi przypadać w przyszłości (najwcześniej za godzinę) i najpóźniej za rok od dziś.',
+    },
   )
   .nullable()
   .optional();

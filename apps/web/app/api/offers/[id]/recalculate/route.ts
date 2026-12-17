@@ -41,11 +41,11 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
     if (e0) throw new ApiError('INTERNAL_ERROR', e0.message, 500);
     if (!before || before.deleted_at) throw Errors.offerNotFound();
 
-    // Konsultant tylko swoje + tylko draft/sent
+    // Konsultant tylko swoje + tylko oferta w toku (draft/sent/viewed — jak edycja).
     if (session.role === 'consultant') {
       const owns = before.created_by === session.userId || before.assigned_consultant_id === session.userId;
       if (!owns) throw Errors.forbidden();
-      if (!['draft', 'sent'].includes(before.status)) {
+      if (!['draft', 'sent', 'viewed'].includes(before.status)) {
         throw Errors.conflictStatus(`Recalc niedozwolony dla statusu ${before.status}.`);
       }
     }

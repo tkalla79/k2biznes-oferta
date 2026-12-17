@@ -52,15 +52,26 @@ function assertCanReadOffer(session: Session, row: OfferRow): void {
   throw Errors.forbidden('Brak dostępu do tej oferty.');
 }
 
+const CONSULTANT_EDITABLE: string[] = ['draft', 'sent', 'viewed'];
+const STATUS_PL: Record<string, string> = {
+  accepted: 'zaakceptowana',
+  rejected: 'odrzucona',
+  expired: 'wygasła',
+};
+
 function assertCanWriteOffer(session: Session, row: OfferRow): void {
   // Admin może wszystko.
   if (session.role === 'admin' || session.role === 'super_admin') return;
-  // Konsultant tylko swoje + tylko gdy status edytowalny.
+  // Konsultant tylko swoje + tylko gdy oferta jest w toku. „Obejrzana” to ten sam
+  // etap co „wysłana” — klient tylko otworzył link (decyzja T. Kalli 2026-12-17;
+  // wcześniej pierwsze otwarcie przez klienta blokowało konsultantowi edycję).
   if (row.created_by !== session.userId && row.assigned_consultant_id !== session.userId) {
     throw Errors.forbidden('Brak dostępu do tej oferty.');
   }
-  if (!['draft', 'sent'].includes(row.status)) {
-    throw Errors.conflictStatus(`Edycja zablokowana (status=${row.status}).`);
+  if (!CONSULTANT_EDITABLE.includes(row.status)) {
+    throw Errors.conflictStatus(
+      `Oferta ma status „${STATUS_PL[row.status] ?? row.status}” — edycję po decyzji klienta lub wygaśnięciu wykonuje admin.`,
+    );
   }
 }
 
