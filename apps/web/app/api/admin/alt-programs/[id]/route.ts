@@ -7,6 +7,7 @@ import { handleError, ApiError, Errors } from '@/lib/api/error';
 import { requireAdmin } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logAudit } from '@/lib/audit';
+import { isMissingColumn } from '@/lib/supabase/missing-column';
 import { AltProgramUpdate } from '@/lib/validation/catalog';
 import type { Database } from '@k2/database/types';
 
@@ -40,12 +41,16 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       throw new ApiError('VALIDATION_ERROR', 'Brak pól do aktualizacji.', 422);
     }
 
-    const { data, error } = await sb
-      .from('alt_programs')
-      .update(update)
-      .eq('id', params.id)
-      .select()
-      .single();
+    const run = (u: AltProgramDbUpdate) =>
+      sb.from('alt_programs').update(u).eq('id', params.id).select().single();
+    let { data, error } = await run(update);
+    // Baza bez migracji 20261020000001 (kolumna scope_variant): zapisz resztę pól
+    // zamiast odrzucać cały zapis — inaczej nie da się zmienić nawet terminu naboru.
+    if (isMissingColumn(error, 'scope_variant') && 'scope_variant' in update) {
+      console.warn('[alt-programs] brak kolumny scope_variant — zastosuj migrację 20261020000001');
+      const { scope_variant: _skip, ...rest } = update;
+      if (Object.keys(rest).length > 0) ({ data, error } = await run(rest));
+    }
 
     if (error) {
       if (error.code === 'PGRST116') throw Errors.notFound('Program nie istnieje.');
