@@ -1,4 +1,5 @@
 import Slide, { SlideHead } from './Slide';
+import { EXEC_LATER_LABEL } from '@/lib/offers/execMode';
 import { fmt } from './slides';
 import { proseTier } from './prepare';
 import { BULLET_OVERHEAD } from './paginate';
@@ -85,7 +86,8 @@ export function BulletsSlide({
 
 export type NotesData = {
   /** Opłata wykonawcza z opisem (execFee); null = ukryta (np. program Kultura). */
-  exec: { kicker: string; monthly: number; desc: string } | null;
+  /** `monthly: null` = rozliczanie „do uzgodnienia" (tekst zamiast kwoty). */
+  exec: { kicker: string; monthly: number | null; desc: string } | null;
   /** Uwagi do oferty (content.notes), tekst z podziałem na wiersze. */
   notes: string;
 };
@@ -99,11 +101,16 @@ export function resolveNotesExec(a: {
   hidden: boolean;
   selected: { monthly: number } | null;
   execMonthly: number | null;
+  pending?: boolean;
   kicker: string;
   desc: string;
 }): NotesData['exec'] {
   if (a.hidden || !a.selected) return null;
-  return { kicker: a.kicker, monthly: a.execMonthly ?? a.selected.monthly, desc: a.desc };
+  return {
+    kicker: a.kicker,
+    monthly: a.pending ? null : (a.execMonthly ?? a.selected.monthly),
+    desc: a.desc,
+  };
 }
 
 /**
@@ -141,8 +148,14 @@ export function NotesSlide({ no, footer, d, cont = false }: Footer & { d: NotesD
           <div className="sl-note-card">
             <div className="sl-label">{d.exec.kicker.toUpperCase()}</div>
             <div className="sl-note-fig">
-              <strong>{fmt(d.exec.monthly)}</strong>
-              <span>netto / miesiąc</span>
+              {d.exec.monthly === null ? (
+                <strong>{EXEC_LATER_LABEL}</strong>
+              ) : (
+                <>
+                  <strong>{fmt(d.exec.monthly)}</strong>
+                  <span>netto / miesiąc</span>
+                </>
+              )}
             </div>
             <p className={`sl-note-text sl-note-text--${sizeFor(d.exec.desc)}`}>{d.exec.desc}</p>
           </div>

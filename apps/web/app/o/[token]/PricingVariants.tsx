@@ -22,6 +22,7 @@
  * Tu jest tylko visual feedback "ktory rozwazam".
  */
 import { useState } from 'react';
+import { EXEC_LATER_LABEL } from '@/lib/offers/execMode';
 import { formatSfPct } from '@/lib/format/percent';
 import type { PricingVariant } from '@/lib/pricing';
 
@@ -38,6 +39,8 @@ type Props = {
     title: string;
     desc: string;
     monthly: number | null;
+    /** Rozliczanie „do uzgodnienia później" — tekst zamiast kwoty. */
+    pending?: boolean;
   } | null;
   /**
    * Token oferty do trackingu zainteresowania wariantami (audyt 2026-07 pkt 6).
@@ -163,8 +166,14 @@ export default function PricingVariants({ variants, initialSelected, execFee, tr
             <p style={{ whiteSpace: 'pre-wrap' }}>{execFee.desc}</p>
           </div>
           <div className="ef-price">
-            <strong>{fmt(execFee.monthly ?? selected.monthly)}</strong>
-            <span>netto / miesiąc</span>
+            {execFee.pending ? (
+              <strong>{EXEC_LATER_LABEL}</strong>
+            ) : (
+              <>
+                <strong>{fmt(execFee.monthly ?? selected.monthly)}</strong>
+                <span>netto / miesiąc</span>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -22,6 +22,7 @@ import {
 import PairListEditor, { type PairItem } from './PairListEditor';
 import { usePromptDialog } from '@/components/PromptDialog';
 import { resolveLoanSections } from '@/lib/offers/loanSections';
+import { resolveExecMode, DEFAULT_EXEC_MODE, type ExecMode } from '@/lib/offers/execMode';
 import {
   normalizeScopeVariant,
   legacyScopeVariantFromName,
@@ -189,11 +190,11 @@ type FormState = {
   loanProcess: PairItem[];
   loanFaq: PairItem[];
   /**
-   * Oferta łączona: przygotowanie wniosku ORAZ obsługa i rozliczanie w cenie.
-   * Znacznik musi być jawny — każdy segment cennika ma stawkę miesięczną 3 000 zł,
-   * więc „niezerowa stawka" nie odróżnia takiej oferty od zwykłej dotacyjnej.
+   * Obsługa i rozliczanie: w cenie / osobno z kwotą / do uzgodnienia później.
+   * Znacznik musi być jawny — każdy segment cennika ma stawkę miesięczną,
+   * więc „niezerowa stawka" nie odróżnia oferty łączonej od zwykłej dotacyjnej.
    */
-  execIncluded: boolean;
+  execMode: ExecMode;
   // PR-D: edytowalne sekcje oferty
   programDescription: string; // HTML z Tiptapa
   altPrograms: AltProgramUI[]; // alternatywne programy (per oferta)
@@ -384,7 +385,7 @@ function initialFromOffer(offer: OfferDto): FormState {
     caseStudyId: offer.caseStudyId ?? '',
     contactPersonId: offer.contactPersonId ?? '',
     contentIntro: typeof c?.intro === 'string' ? c.intro : '',
-    execIncluded: c?.execIncluded === true,
+    execMode: resolveExecMode(c),
     calcBullets: Array.isArray(c?.calcBullets)
       ? (c!.calcBullets as unknown[]).filter((b) => typeof b === 'string').join('\n')
       : '',
@@ -470,7 +471,7 @@ function blankInitial(): FormState {
     caseStudyId: '',
     contactPersonId: '',
     contentIntro: '',
-    execIncluded: false,
+    execMode: DEFAULT_EXEC_MODE,
     calcBullets: '',
     programDescription: '',
     loanScopeTitle: '',
@@ -960,7 +961,11 @@ export default function OfferForm({
       .map((s) => s.trim())
       .filter((s) => s !== '');
     if (calcBullets.length > 0) content.calcBullets = calcBullets;
-    if (form.offerKind === 'grant' && form.execIncluded) content.execIncluded = true;
+    if (form.offerKind === 'grant') {
+      content.execMode = form.execMode;
+      // Starsze odczyty (np. integracje) znają tylko znacznik logiczny.
+      if (form.execMode === 'included') content.execIncluded = true;
+    }
     // Pożyczka: sekcje 03/05/07 per oferta. Zapisujemy tylko to, co wypełnione —
     // brak klucza oznacza tekst domyślny (patrz resolveLoanSections).
     if (form.offerKind === 'loan') Object.assign(content, loanSectionsToContent(form));
@@ -2095,19 +2100,24 @@ export default function OfferForm({
           domyślne brzmienie, zostaw pola puste — pojawi się tekst standardowy. Pole „kwota
           miesięczna” puste = używamy <code>monthly</code> z wybranego wariantu.
         </p>
-        <label style={{ ...radioRow, marginBottom: 10 }}>
-          <input
-            type="checkbox"
-            checked={form.execIncluded}
-            onChange={(e) => update('execIncluded', e.target.checked)}
-          />
-          <span>Obsługa i rozliczanie wchodzi w zakres oferty (nie jako opcja)</span>
-        </label>
+        <Field label="Obsługa i rozliczanie projektu">
+          <select
+            value={form.execMode}
+            onChange={(e) => update('execMode', e.target.value as ExecMode)}
+            style={input}
+          >
+            <option value="later">Opcja do uzgodnienia później (bez kwoty)</option>
+            <option value="separate">Osobno, z kwotą miesięczną (opcjonalne)</option>
+            <option value="included">W cenie oferty</option>
+          </select>
+        </Field>
         <p style={hint}>
-          Zaznacz, gdy rozliczanie jest częścią zlecenia i jest naliczane. Zmienia trzy
-          rzeczy u klienta: nagłówek oferty mówi o przygotowaniu <em>oraz</em> obsłudze
-          i rozliczaniu, zakładka w sekcji 03 dostaje tag {'„w cenie oferty”'} zamiast
-          {' '}{'„opcjonalne”'}, a kicker w sekcji 04 traci dopisek {'„(opcjonalnie)”'}.
+          <strong>Do uzgodnienia</strong>: kafelek pod wariantami pokazuje tekst{' '}
+          {'„do uzgodnienia”'} zamiast kwoty. <strong>Osobno</strong>: kafelek z kwotą
+          miesięczną, poza sumą wariantu. <strong>W cenie</strong>: nagłówek mówi o
+          przygotowaniu <em>oraz</em> obsłudze i rozliczaniu, zakładka w sekcji 03 ma tag{' '}
+          {'„w cenie oferty”'}, a minimalna kwota łączna bierze wartość {'„z rozliczaniem”'}{' '}
+          z cennika. Stawka miesięczna nigdy nie wchodzi do sumy wariantu.
         </p>
         <Grid2>
           <Field label="Kicker (mała etykieta nad tytułem)">

@@ -4,6 +4,7 @@
  * Jeden source of truth: typy są pochodne od schematów (`z.infer<...>`).
  */
 import { z } from 'zod';
+import { resolveExecMode } from '@/lib/offers/execMode';
 import { PricingOverrideSchema } from '@/lib/pricing/override';
 import { expiresAtSchema, offerKindSchema } from './shared';
 import { normalizeOfferKind } from '@/lib/offers/kind';
@@ -255,7 +256,11 @@ export function pricingInputsChanged(
     return (
       (patch.fundingRate ?? num(before.funding_rate)) !== num(before.funding_rate) ||
       (patch.returningClient ?? before.returning_client) !== before.returning_client ||
-      (patch.projectCount ?? before.project_count) !== before.project_count
+      (patch.projectCount ?? before.project_count) !== before.project_count ||
+      // „w cenie" ↔ pozostałe tryby zmienia podłogę kwoty łącznej.
+      (patch.content !== undefined &&
+        (resolveExecMode(patch.content) === 'included') !==
+          (resolveExecMode(before.content) === 'included'))
     );
   }
 

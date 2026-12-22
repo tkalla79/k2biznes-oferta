@@ -27,7 +27,11 @@ type ConfigRow = {
   multi_discount: number | string;
   min_sf_amount: number | string;
   min_base_fee: number | string;
+  /** Brak = baza bez migracji 20261222000001 (edytor progów ukryty). */
+  total_floors?: unknown;
 };
+
+type FloorState = { fundingMin: string; fundingMax: string; minTotal: string; minTotalExecIncluded: string };
 
 type SegmentState = {
   id: string;
@@ -85,6 +89,23 @@ export default function PricingForm({
     minBaseFee: String(num(initialConfig.min_base_fee)),
   });
 
+  // `undefined` = kolumna jeszcze nie istnieje — wtedy nie wysyłamy progów.
+  const floorsSupported = initialConfig.total_floors !== undefined;
+  const [floors, setFloors] = useState<FloorState[]>(
+    Array.isArray(initialConfig.total_floors)
+      ? (initialConfig.total_floors as Record<string, unknown>[]).map((f) => ({
+          fundingMin: String(num(f.fundingMin as number)),
+          fundingMax: f.fundingMax == null ? '' : String(num(f.fundingMax as number)),
+          minTotal: String(num(f.minTotal as number)),
+          minTotalExecIncluded: String(num((f.minTotalExecIncluded ?? f.minTotal) as number)),
+        }))
+      : [],
+  );
+  function updateFloor(i: number, patch: Partial<FloorState>) {
+    setFloors((prev) => prev.map((f, j) => (j === i ? { ...f, ...patch } : f)));
+    setSuccess(null);
+  }
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -120,6 +141,19 @@ export default function PricingForm({
             multiDiscount: fromPct(config.multiDiscount),
             minSfAmount: toMoney(config.minSfAmount),
             minBaseFee: toMoney(config.minBaseFee),
+            ...(floorsSupported
+              ? {
+                  totalFloors: floors.map((f) => ({
+                    fundingMin: toMoney(f.fundingMin),
+                    fundingMax: f.fundingMax.trim() === '' ? null : toMoney(f.fundingMax),
+                    minTotal: toMoney(f.minTotal),
+                    minTotalExecIncluded:
+                      f.minTotalExecIncluded.trim() === ''
+                        ? toMoney(f.minTotal)
+                        : toMoney(f.minTotalExecIncluded),
+                  })),
+                }
+              : {}),
           },
         }),
       });
@@ -294,6 +328,79 @@ export default function PricingForm({
           Rabaty są mnożnikami opłaty wstępnej, a minima podłogą — po rabatach opłata nie
           zejdzie niżej niż {fmtPLN(toMoney(config.minBaseFee))}.
         </p>
+      </section>
+
+      <section style={panel}>
+        <h2 style={h2}>Minimalna kwota łączna (podłoga)</h2>
+        {!floorsSupported ? (
+          <p style={hint}>
+            Baza nie ma jeszcze kolumny progów. Uruchom w Supabase migrację{' '}
+            <code>20261222000001_pricing_total_floors.sql</code> i odśwież stronę.
+          </p>
+        ) : (
+          <>
+            <p style={hint}>
+              Najniższa kwota <strong>opłata wstępna + success fee</strong> w każdym wariancie, wg
+              kwoty dofinansowania. Brakującą kwotę dokładamy do success fee. W progu podłoga{' '}
+              <strong>zastępuje</strong> minimalne wynagrodzenie wynikowe; poza progami działa ono
+              jak dotąd. Rabat obniża podłogę o swoją kwotę. Kolumna „z rozliczaniem” działa, gdy
+              obsługa i rozliczanie są w cenie oferty.
+            </p>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={table}>
+                <thead>
+                  <tr>
+                    <th style={thNum}>Dofinansowanie od (zł)</th>
+                    <th style={thNum}>Do (zł)</th>
+                    <th style={thNum}>Minimum łącznie</th>
+                    <th style={thNum}>Minimum z rozliczaniem w cenie</th>
+                    <th style={th}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {floors.map((f, i) => (
+                    <tr key={i}>
+                      {(['fundingMin', 'fundingMax', 'minTotal', 'minTotalExecIncluded'] as const).map(
+                        (k) => (
+                          <td key={k} style={td}>
+                            <input
+                              value={f[k]}
+                              onChange={(e) => updateFloor(i, { [k]: e.target.value })}
+                              style={inputNum}
+                              inputMode="decimal"
+                              placeholder={k === 'fundingMax' ? 'bez limitu' : undefined}
+                            />
+                          </td>
+                        ),
+                      )}
+                      <td style={td}>
+                        <button
+                          type="button"
+                          onClick={() => setFloors((prev) => prev.filter((_, j) => j !== i))}
+                          style={btnSecondary}
+                        >
+                          Usuń
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setFloors((prev) => [
+                  ...prev,
+                  { fundingMin: prev.at(-1)?.fundingMax ?? '0', fundingMax: '', minTotal: '', minTotalExecIncluded: '' },
+                ])
+              }
+              style={{ ...btnSecondary, marginTop: 10 }}
+            >
+              + Dodaj próg
+            </button>
+          </>
+        )}
       </section>
 
       {error && <div style={errorBox}>{error}</div>}

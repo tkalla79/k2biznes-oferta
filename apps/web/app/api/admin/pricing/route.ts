@@ -17,6 +17,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { invalidatePricingCache } from '@/lib/pricing/load';
 import { logAudit } from '@/lib/audit';
 import { UpdatePricingInput } from '@/lib/validation/pricing';
+import { isMissingColumn } from '@/lib/supabase/missing-column';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -91,9 +92,22 @@ export async function PATCH(req: NextRequest) {
         multi_discount: body.config.multiDiscount,
         min_sf_amount: body.config.minSfAmount,
         min_base_fee: body.config.minBaseFee,
+        ...(body.config.totalFloors !== undefined
+          ? { total_floors: body.config.totalFloors }
+          : {}),
       })
       .eq('id', 'global');
-    if (cfgErr) throw new ApiError('INTERNAL_ERROR', cfgErr.message, 500);
+    if (cfgErr) {
+      if (isMissingColumn(cfgErr, 'total_floors')) {
+        throw new ApiError(
+          'VALIDATION_ERROR',
+          'Baza nie ma jeszcze kolumny progów podłogi — uruchom migrację ' +
+            '20261222000001_pricing_total_floors.sql w Supabase.',
+          422,
+        );
+      }
+      throw new ApiError('INTERNAL_ERROR', cfgErr.message, 500);
+    }
 
     // Loader trzyma segmenty w pamieci 5 minut — bez tego zmiana wchodzi
     // z opoznieniem i konsultant widzi stare liczby.

@@ -9,6 +9,7 @@
  * FaqAccordion, ScopeAccordion, ProcessTimeline, AcceptForm.
  */
 import type { Metadata } from 'next';
+import { resolveExecMode } from '@/lib/offers/execMode';
 import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
@@ -409,8 +410,9 @@ export default async function OfferPage({ params, searchParams }: Props) {
   // i druga trafiłaby tu przypadkiem, gdyby szablon niósł stare alt-programy.
   const scopeVariant = isGrant ? resolveScopeVariant(recommendedAlt) : 'standard';
   const scope = SCOPE_BY_VARIANT[scopeVariant];
-  // Oferta łączona (przygotowanie + obsługa w cenie) — patrz `content.execIncluded`.
-  const execIncluded = isGrant && content.execIncluded === true;
+  // Tryb obsługi i rozliczania — patrz `lib/offers/execMode.ts`.
+  const execMode = isGrant ? resolveExecMode(content) : 'separate';
+  const execIncluded = execMode === 'included';
   // N1/N2 (2026-07-15): sekcja 01 to teraz „podstawa rekomendacji" (bez punktów),
   // sekcja 02 bez „Dlaczego ten nabór" — `needs`/`hasNeeds`/`programReason` usunięte.
 
@@ -836,6 +838,7 @@ export default async function OfferPage({ params, searchParams }: Props) {
                       title: dto.execFee.title,
                       desc: dto.execFee.desc,
                       monthly: dto.execFee.monthly ?? null,
+                      pending: execMode === 'later',
                     }
               }
               trackToken={tracking ? params.token : undefined}

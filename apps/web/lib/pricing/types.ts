@@ -22,11 +22,30 @@ export type PricingSegment = {
   displayOrder: number;
 };
 
+/**
+ * Próg minimalnej kwoty łącznej (opłata wstępna + success fee) wg wysokości
+ * dofinansowania. Progi są niezależne od segmentów: segment s500k obejmuje
+ * granty 0–500 tys., a podłoga zmienia się już przy 200 tys.
+ *
+ * W progu, który obejmuje dofinansowanie, podłoga ZASTĘPUJE globalne
+ * `minSfAmount` (decyzja T. Kalla 2026-12). Poza progami działa `minSfAmount`.
+ */
+export type TotalFloorTier = {
+  fundingMin: number;
+  fundingMax: number | null; // null = infinity
+  /** Minimalna kwota łączna wariantu. */
+  minTotal: number;
+  /** Minimalna kwota łączna, gdy obsługa i rozliczanie są w cenie oferty. */
+  minTotalExecIncluded: number;
+};
+
 export type PricingConfig = {
   loyaltyDiscount: number; // 0.20 = 20%
   multiDiscount: number;
   minSfAmount: number;
   minBaseFee: number;
+  /** Puste / brak = brak podłogi (zachowanie sprzed 2026-12). */
+  totalFloors?: TotalFloorTier[];
 };
 
 export type PricingInput = {
@@ -34,6 +53,8 @@ export type PricingInput = {
   fundingRate: number; // 0..1
   returningClient?: boolean;
   projectCount?: number; // 1..5
+  /** Obsługa i rozliczanie w cenie oferty — wybiera wyższą podłogę progu. */
+  execIncluded?: boolean;
 };
 
 export type PaymentMilestone = {
@@ -51,6 +72,8 @@ export type PricingVariant = {
   monthly: number;
   total: number;
   payment: PaymentMilestone[];
+  /** true = success fee podniesione do podłogi kwoty łącznej. */
+  floored?: boolean;
 };
 
 export type PricingResult = {
@@ -58,6 +81,11 @@ export type PricingResult = {
   segment: PricingSegment;
   base: number;
   variants: PricingVariant[];
+  /**
+   * Zastosowana podłoga kwoty łącznej (po odjęciu kwoty rabatu od opłaty
+   * wstępnej). Brak = oferta poza progami albo snapshot sprzed 2026-12.
+   */
+  totalFloor?: { minTotal: number; discount: number; effective: number };
 };
 
 // =============================================================================

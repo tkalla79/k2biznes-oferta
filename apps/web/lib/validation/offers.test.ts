@@ -377,3 +377,28 @@ describe('OfferDecisionInput', () => {
     expect(() => OfferDecisionInput.parse({ ...base, variant: 'V' })).toThrow();
   });
 });
+
+describe('pricingInputsChanged — tryb rozliczania (podłoga kwoty łącznej)', () => {
+  const grant = {
+    offer_kind: 'grant',
+    project_value: 200_000,
+    funding_rate: 0.7,
+    returning_client: false,
+    project_count: 1,
+    content: { execMode: 'later' },
+  };
+  it('przejście na „w cenie” zmienia cennik', () => {
+    expect(pricingInputsChanged({ content: { execMode: 'included' } }, grant)).toBe(true);
+  });
+  it('„do uzgodnienia” ↔ „osobno” nie zmienia cennika', () => {
+    expect(pricingInputsChanged({ content: { execMode: 'separate' } }, grant)).toBe(false);
+  });
+  it('stara oferta z execIncluded zapisana z formularza jako „w cenie” — bez zmiany', () => {
+    expect(
+      pricingInputsChanged(
+        { content: { execMode: 'included', execIncluded: true } },
+        { ...grant, content: { execIncluded: true } },
+      ),
+    ).toBe(false);
+  });
+});

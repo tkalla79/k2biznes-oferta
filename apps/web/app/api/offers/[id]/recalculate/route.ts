@@ -12,6 +12,7 @@ import { requireSession } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logAudit } from '@/lib/audit';
 import { calcPricing } from '@/lib/pricing';
+import { resolveExecMode } from '@/lib/offers/execMode';
 import { calcLoanPricing, isLoanPricing } from '@/lib/pricing/loan';
 import { calcExecPricing, isExecPricing } from '@/lib/pricing/exec';
 import { normalizeOfferKind } from '@/lib/offers/kind';
@@ -80,6 +81,7 @@ export async function POST(_req: NextRequest, { params }: { params: { id: string
           fundingRate: Number(before.funding_rate),
           returningClient: before.returning_client,
           projectCount: before.project_count,
+          execIncluded: resolveExecMode(before.content) === 'included',
         },
         segments,
         config,

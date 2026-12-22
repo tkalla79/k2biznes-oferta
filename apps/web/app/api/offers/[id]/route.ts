@@ -7,6 +7,7 @@ import { requireSession, type Session } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { logAudit } from '@/lib/audit';
 import { calcPricing } from '@/lib/pricing';
+import { resolveExecMode } from '@/lib/offers/execMode';
 import { calcLoanPricing } from '@/lib/pricing/loan';
 import { calcExecPricing } from '@/lib/pricing/exec';
 import { normalizeOfferKind, hasVariants } from '@/lib/offers/kind';
@@ -182,7 +183,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     // formularz wysyła cały obiekt `loan`/`exec` przy każdym zapisie, więc bez
     // tego drugiego kroku poprawka samego opisu wynagrodzenia wyglądałaby jak
     // zmiana finansowa i nie dałoby się jej wprowadzić po wysyłce.
-    if (shouldRecalcSnapshot(patch) && pricingInputsChanged(patch, before)) {
+    // `content` wchodzi, bo tryb rozliczania (content.execMode) wybiera podłogę
+    // kwoty łącznej; czy faktycznie się zmienił, sprawdza `pricingInputsChanged`.
+    if (
+      (shouldRecalcSnapshot(patch) || patch.content !== undefined) &&
+      pricingInputsChanged(patch, before)
+    ) {
       // H2 audit: pricing_snapshot jest IMMUTABLE po wysłaniu (BACKEND_SPEC 3.2.3).
       // Wcześniej zmiana projectValue/fundingRate na ofercie status='sent'
       // przeliczała snapshot po cichu → klient po refresh magic-linka widział
@@ -239,6 +245,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
             fundingRate: effFundingRate,
             returningClient: patch.returningClient ?? before.returning_client,
             projectCount: patch.projectCount ?? before.project_count,
+            execIncluded: resolveExecMode(effContent ?? before.content) === 'included',
           },
           segments,
           config,

@@ -16,6 +16,7 @@
  *   żeby oba widoki się nie rozjechały.
  */
 import type { Metadata } from 'next';
+import { resolveExecMode } from '@/lib/offers/execMode';
 import { notFound } from 'next/navigation';
 import { fetchPublicOffer } from '@/lib/offers/public';
 import { toPublicOfferDto } from '@/lib/offers/mapper';
@@ -292,7 +293,8 @@ export default async function SlidesPage({ params, searchParams }: Props) {
     (dto.pricingSnapshot as { funding?: number }).funding ?? dto.projectValue * dto.fundingRate;
 
   // Oferta łączona: obsługa i rozliczanie w cenie, nie jako opcja.
-  const execIncluded = content.execIncluded === true;
+  const execMode = resolveExecMode(content);
+  const execIncluded = execMode === 'included';
   // Ten sam tekst co na stronie: w ofercie łączonej kicker bez dopisku „(opcjonalnie)".
   const execKicker = execIncluded
     ? dto.execFee.kicker.replace(/\s*\(opcjonalnie\)\s*$/i, '')
@@ -313,6 +315,7 @@ export default async function SlidesPage({ params, searchParams }: Props) {
       hidden: !scope.hasExecFee,
       selected,
       execMonthly: dto.execFee.monthly,
+      pending: execMode === 'later',
       kicker: execKicker,
       desc: dto.execFee.desc,
     }),
@@ -370,7 +373,11 @@ export default async function SlidesPage({ params, searchParams }: Props) {
           fundingRate: dto.fundingRate,
           funding,
           execFee: scope.hasExecFee
-            ? { label: `${execKicker}: ${dto.execFee.title}`, monthly: dto.execFee.monthly }
+            ? {
+                label: `${execKicker}: ${dto.execFee.title}`,
+                monthly: dto.execFee.monthly,
+                pending: execMode === 'later',
+              }
             : null,
         }}
       />

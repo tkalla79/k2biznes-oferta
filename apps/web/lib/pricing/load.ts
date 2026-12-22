@@ -6,7 +6,7 @@
  * (segmenty zmieniają się rzadko — super_admin przez admin UI).
  */
 import { createAdminClient } from '@/lib/supabase/admin';
-import type { PricingConfig, PricingSegment } from './types';
+import type { PricingConfig, PricingSegment, TotalFloorTier } from './types';
 
 type Cache = {
   segments: PricingSegment[];
@@ -58,10 +58,33 @@ export async function loadPricing(opts: { forceRefresh?: boolean } = {}): Promis
     multiDiscount: Number(cfgRes.data.multi_discount),
     minSfAmount: Number(cfgRes.data.min_sf_amount),
     minBaseFee: Number(cfgRes.data.min_base_fee),
+    // Kolumna z migracji 20261222000001 — bez niej (lub przy błędnym JSON)
+    // brak podłogi, czyli zachowanie sprzed zmiany.
+    totalFloors: parseTotalFloors((cfgRes.data as Record<string, unknown>).total_floors),
   };
 
   cache = { segments, config, loadedAt: Date.now() };
   return { segments, config };
+}
+
+/** Odczyt `pricing_config.total_floors` (jsonb). Wpisy niepoprawne pomijamy. */
+export function parseTotalFloors(value: unknown): TotalFloorTier[] {
+  if (!Array.isArray(value)) return [];
+  const n = (v: unknown) => (v == null || v === '' ? NaN : Number(v));
+  return value
+    .map((t): TotalFloorTier | null => {
+      if (!t || typeof t !== 'object') return null;
+      const r = t as Record<string, unknown>;
+      const fundingMin = n(r.fundingMin);
+      const fundingMax = r.fundingMax == null ? null : n(r.fundingMax);
+      const minTotal = n(r.minTotal);
+      const inc = r.minTotalExecIncluded == null ? minTotal : n(r.minTotalExecIncluded);
+      if (![fundingMin, minTotal, inc].every(Number.isFinite)) return null;
+      if (fundingMax !== null && !Number.isFinite(fundingMax)) return null;
+      return { fundingMin, fundingMax, minTotal, minTotalExecIncluded: inc };
+    })
+    .filter((t): t is TotalFloorTier => t !== null)
+    .sort((a, b) => a.fundingMin - b.fundingMin);
 }
 
 /**
