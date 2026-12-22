@@ -6,6 +6,7 @@
  * dla audytu — w PR #5 minimalne, pełne tracking i retry queue w PR #7.
  */
 import { createElement } from 'react';
+import { resolveExecMode, EXEC_LATER_LABEL } from '@/lib/offers/execMode';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { renderEmail } from '@/lib/email/render';
 import { sendEmail, type SendResult } from '@/lib/email/send';
@@ -207,7 +208,9 @@ function acceptedBreakdown(offer: OfferRow) {
     return {
       base: fmtPLN(b.variant.base),
       sfPct: formatSfPct(b.variant.sfPct),
-      monthly: fmtPLN(b.variant.monthly),
+      // Rozliczanie „do uzgodnienia" — klient nie widział kwoty, mail też jej nie podaje.
+      monthly:
+        resolveExecMode(offer.content) === 'later' ? EXEC_LATER_LABEL : fmtPLN(b.variant.monthly),
       total: fmtPLN(b.variant.total),
     };
   } catch {

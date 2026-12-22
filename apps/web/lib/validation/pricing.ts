@@ -25,11 +25,21 @@ export const PricingSegmentInput = z.object({
   displayOrder: z.number().int().min(1).max(99),
 });
 
+export const TotalFloorInput = z.object({
+  fundingMin: money,
+  /** null = bez górnej granicy. */
+  fundingMax: money.nullable(),
+  minTotal: money,
+  minTotalExecIncluded: money,
+});
+
 export const PricingConfigInput = z.object({
   loyaltyDiscount: pct,
   multiDiscount: pct,
   minSfAmount: money,
   minBaseFee: money,
+  /** Brak pola = progi bez zmian (starszy klient formularza). */
+  totalFloors: z.array(TotalFloorInput).max(10).optional(),
 });
 
 export const UpdatePricingInput = z
@@ -39,6 +49,27 @@ export const UpdatePricingInput = z
   })
   .superRefine((v, ctx) => {
     const segments = [...v.segments].sort((a, b) => a.displayOrder - b.displayOrder);
+
+    // Progi podłogi: rosnąco, bez nakładania się (dziury są dozwolone — tam
+    // działa globalne minimum SF).
+    const floors = [...(v.config.totalFloors ?? [])].sort((a, b) => a.fundingMin - b.fundingMin);
+    floors.forEach((f, i) => {
+      if (f.fundingMax !== null && f.fundingMax <= f.fundingMin) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'totalFloors', i, 'fundingMax'],
+          message: `Próg podłogi od ${f.fundingMin}: górna granica musi być większa od dolnej.`,
+        });
+      }
+      const next = floors[i + 1];
+      if (next && (f.fundingMax === null || next.fundingMin < f.fundingMax)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'totalFloors', i + 1, 'fundingMin'],
+          message: `Progi podłogi nachodzą na siebie (od ${f.fundingMin} i od ${next.fundingMin}).`,
+        });
+      }
+    });
 
     // Widelki musza pokrywac cala os od zera w gore, bez dziur i bez
     // nakladania sie. `pickSegment` wybiera segment po kwocie dofinansowania,
@@ -114,4 +145,5 @@ export const UpdatePricingInput = z
 
 export type PricingSegmentInput = z.infer<typeof PricingSegmentInput>;
 export type PricingConfigInput = z.infer<typeof PricingConfigInput>;
+export type TotalFloorInput = z.infer<typeof TotalFloorInput>;
 export type UpdatePricingInput = z.infer<typeof UpdatePricingInput>;

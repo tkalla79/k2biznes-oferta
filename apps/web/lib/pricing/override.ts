@@ -77,7 +77,10 @@ export function applyOverride(snapshot: PricingResult, override: PricingOverride
     const base = ov.base ?? v.base;
     const sfPct = ov.sfPct ?? v.sfPct;
     const monthly = ov.monthly ?? v.monthly;
-    const sfAmount = Math.round(snapshot.funding * sfPct);
+    // Bez nadpisanego % zostaje kwota ze snapshotu — zawiera podłogę kwoty
+    // łącznej / minimum SF. Przeliczenie z funding × sfPct zgubiłoby je przy
+    // zmianie samego harmonogramu albo opłaty wstępnej.
+    const sfAmount = ov.sfPct === undefined ? v.sfAmount : Math.round(snapshot.funding * sfPct);
     const total = base + sfAmount;
     const payment = ov.payment ?? v.payment;
 

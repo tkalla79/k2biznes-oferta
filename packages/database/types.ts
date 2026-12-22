@@ -698,6 +698,7 @@ export type Database = {
           loyalty_discount: number
           min_base_fee: number
           min_sf_amount: number
+          total_floors: Json
           multi_discount: number
           updated_at: string
         }
@@ -709,6 +710,7 @@ export type Database = {
           loyalty_discount?: number
           min_base_fee?: number
           min_sf_amount?: number
+          total_floors?: Json
           multi_discount?: number
           updated_at?: string
         }
@@ -720,6 +722,7 @@ export type Database = {
           loyalty_discount?: number
           min_base_fee?: number
           min_sf_amount?: number
+          total_floors?: Json
           multi_discount?: number
           updated_at?: string
         }

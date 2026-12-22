@@ -13,6 +13,7 @@ import type {
   PricingResult,
   PricingSegment,
   PricingVariant,
+  TotalFloorTier,
 } from './types';
 
 export * from './types';
@@ -31,6 +32,18 @@ export function pickSegment(funding: number, segments: PricingSegment[]): Pricin
   return (
     sorted.find((s) => funding >= s.fundingMin && (s.fundingMax == null || funding < s.fundingMax)) ??
     sorted[sorted.length - 1]
+  );
+}
+
+/** Próg podłogi kwoty łącznej dla danego dofinansowania (granica górna otwarta). */
+export function pickTotalFloor(
+  funding: number,
+  tiers: TotalFloorTier[] | undefined,
+): TotalFloorTier | null {
+  if (!tiers || tiers.length === 0) return null;
+  return (
+    tiers.find((t) => funding >= t.fundingMin && (t.fundingMax == null || funding < t.fundingMax)) ??
+    null
   );
 }
 
@@ -94,7 +107,13 @@ export function calcPricing(
   segments: PricingSegment[],
   config: PricingConfig,
 ): PricingResult {
-  const { projectValue, fundingRate, returningClient = false, projectCount = 1 } = input;
+  const {
+    projectValue,
+    fundingRate,
+    returningClient = false,
+    projectCount = 1,
+    execIncluded = false,
+  } = input;
 
   if (!Number.isFinite(projectValue) || projectValue <= 0) {
     throw new Error('calcPricing: projectValue must be > 0');
@@ -112,6 +131,18 @@ export function calcPricing(
   if (projectCount > 1) base *= multiDiscountFactor(projectCount, config.multiDiscount);
   base = Math.max(config.minBaseFee, Math.round(base / 100) * 100);
 
+  // Podłoga kwoty łącznej (2026-12). Rabat (stały klient / kilka projektów)
+  // obniża też podłogę o tę samą kwotę — inaczej przy małych grantach podłoga
+  // zjadałaby rabat w całości (decyzja T. Kalla: „podłoga minus rabat").
+  const tier = pickTotalFloor(funding, config.totalFloors);
+  const discount = Math.max(0, segment.baseFee - base);
+  const totalFloor = tier
+    ? (() => {
+        const minTotal = execIncluded ? tier.minTotalExecIncluded : tier.minTotal;
+        return { minTotal, discount, effective: Math.max(0, minTotal - discount) };
+      })()
+    : null;
+
   const sfPctByVariant: Record<PricingVariant['id'], number> = {
     I: segment.sfVariant1,
     II: segment.sfVariant2,
@@ -121,7 +152,13 @@ export function calcPricing(
 
   const variants: PricingVariant[] = VARIANT_TEMPLATE.map((tpl) => {
     const sfPct = sfPctByVariant[tpl.id];
-    const sfAmount = Math.max(config.minSfAmount, funding * sfPct);
+    const sfRaw = funding * sfPct;
+    // W progu podłoga zastępuje globalne minimum SF; brakującą do podłogi
+    // kwotę dokładamy do success fee (opłata wstępna zostaje bez zmian).
+    const sfAmount = totalFloor
+      ? Math.max(sfRaw, totalFloor.effective - base)
+      : Math.max(config.minSfAmount, sfRaw);
+    const floored = totalFloor != null && sfAmount > sfRaw;
     return {
       id: tpl.id,
       name: tpl.name,
@@ -132,10 +169,11 @@ export function calcPricing(
       monthly: segment.monthlyFee,
       total: base + sfAmount,
       payment: tpl.payment,
+      ...(floored ? { floored: true } : {}),
     };
   });
 
-  return { funding, segment, base, variants };
+  return { funding, segment, base, variants, ...(totalFloor ? { totalFloor } : {}) };
 }
 
 /**

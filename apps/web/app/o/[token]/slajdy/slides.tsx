@@ -1,4 +1,5 @@
 import Slide, { SlideHead } from './Slide';
+import { EXEC_LATER_LABEL } from '@/lib/offers/execMode';
 import { formatSfPct } from '@/lib/format/percent';
 import { proseTier } from './prepare';
 import type { PricingVariant } from '@/lib/pricing';
@@ -153,7 +154,7 @@ export type PricingData = {
   fundingRate: number;
   funding: number;
   /** Opłata wykonawcza pod wariantami; null = ukryta (np. program Kultura). */
-  execFee: { label: string; monthly: number | null } | null;
+  execFee: { label: string; monthly: number | null; pending?: boolean } | null;
 };
 
 export function PricingSlide({ no, footer, d }: Footer & { d: PricingData }) {
@@ -246,7 +247,11 @@ export function PricingSlide({ no, footer, d }: Footer & { d: PricingData }) {
           {d.execFee && selected && (
             <div className="sl-exec">
               <span>{d.execFee.label}</span>
-              <strong>{fmt(d.execFee.monthly ?? selected.monthly)} netto / miesiąc</strong>
+              <strong>
+                {d.execFee.pending
+                  ? EXEC_LATER_LABEL
+                  : `${fmt(d.execFee.monthly ?? selected.monthly)} netto / miesiąc`}
+              </strong>
             </div>
           )}
           <p className="sl-vat">
